@@ -20,6 +20,7 @@ from PIL import Image
 from pathlib import Path
 from typing import Optional, Tuple
 from backend.utils.ollama_manager import OllamaManager
+from backend.model_config import WEBUI_URL, CHARACTER_COUNT_JUDGE_MODEL, IMAGE_PROMPT_CONDENSER_MODEL, LORA_NAME
 
 # InsightFace for gender detection
 try:
@@ -60,7 +61,7 @@ class PersonalizedImageAgentWebUIAPI:
     
     def __init__(
         self,
-        webui_url: str = "http://127.0.0.1:7861",
+        webui_url: str = WEBUI_URL,
         sd_model_path: str = None,
         lora_path: str = None,
         **kwargs
@@ -91,7 +92,7 @@ class PersonalizedImageAgentWebUIAPI:
         if lora_path:
             self.lora_name = Path(lora_path).stem
         else:
-            self.lora_name = "ip-adapter-faceid-plusv2_sd15_lora"
+            self.lora_name = LORA_NAME
         
         # Metadata for user photo analysis
         self.meta_data = {}
@@ -523,7 +524,7 @@ Character count:"""
         
         try:
             proc = subprocess.run(
-                ["ollama", "run", "mistral-nemo:12b"],
+                ["ollama", "run", CHARACTER_COUNT_JUDGE_MODEL],
                 input=judge_prompt.encode("utf-8"),
                 capture_output=True,
                 check=False,
@@ -1043,7 +1044,7 @@ Short visual prompt:"""
 
         try:
             proc = subprocess.run(
-                ["ollama", "run", "mistral-nemo:12b"],
+                ["ollama", "run", IMAGE_PROMPT_CONDENSER_MODEL],
                 input=condense_prompt.encode("utf-8"),
                 capture_output=True,
                 check=False,

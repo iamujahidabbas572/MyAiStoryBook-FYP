@@ -63,7 +63,6 @@ export const ModeSelection: React.FC<ModeSelectionProps> = ({ onSelectMode, onCl
             <button className={styles.selectButton}>
               Create Personalized Story
             </button>
-            <span className={styles.comingSoon}>(Enhanced features coming soon!)</span>
           </div>
         </div>
       </div>

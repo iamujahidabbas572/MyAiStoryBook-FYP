@@ -3,6 +3,8 @@ import json
 from typing import Dict, List, Tuple, Optional
 from langchain_community.llms import Ollama
 
+from backend.model_config import IDEA_WORKSHOP_AGENT_MODEL
+
 # Custom simple memory to avoid import errors
 class SimpleMemory:
     def __init__(self):
@@ -23,7 +25,7 @@ class IdeaWorkshopAgentLangChain:
     Handles: new_idea and improvement modes with multi-turn conversations
     """
     
-    def __init__(self, mode: str, conversation_history: List[Dict], llm_model: str = "mistral-nemo:12b"):
+    def __init__(self, mode: str, conversation_history: List[Dict], llm_model: str = IDEA_WORKSHOP_AGENT_MODEL):
         """
         Initialize LangChain-powered workshop agent
         

@@ -8,6 +8,8 @@ import sys
 from pathlib import Path
 from huggingface_hub import hf_hub_download, snapshot_download
 
+from backend.model_config import IP_ADAPTER_BASE_MODEL, IP_ADAPTER_IMAGE_ENCODER
+
 # Model paths
 IP_ADAPTER_CHECKPOINT_DIR = os.path.join("backend", "ip_adapter_checkpoints")
 IMAGE_ENCODER_DIR = os.path.join(IP_ADAPTER_CHECKPOINT_DIR, "image_encoder")
@@ -91,7 +93,7 @@ def download_image_encoder():
     
     try:
         snapshot_download(
-            repo_id="openai/clip-vit-large-patch14",
+            repo_id=IP_ADAPTER_IMAGE_ENCODER,
             local_dir=IMAGE_ENCODER_DIR,
             local_dir_use_symlinks=False
         )
@@ -153,7 +155,7 @@ def download_realistic_vision():
     
     try:
         downloaded_path = hf_hub_download(
-            repo_id="SG161222/Realistic_Vision_V4.0_noVAE",
+            repo_id=IP_ADAPTER_BASE_MODEL,
             filename=filename,
             local_dir=model_dir,
             local_dir_use_symlinks=False

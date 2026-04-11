@@ -1,0 +1,54 @@
+{
+  "title": "Mabel's Enchanted Journey",
+  "setting": "A mystical forest filled with talking animals and sparkling fairy dust",
+  "characters": [
+    "Mabel",
+    "Oliver the Owl"
+  ],
+  "scenes": [
+    {
+      "scene_number": 1,
+      "text": "In the heart of Whispering Woods, Mabel packed her bag eagerly. She was off on a new adventure, not knowing where it would take her. As she walked deeper into the woods, everything seemed ordinary—until she heard a soft hoot behind her. 'Hello?' Mabel called out. An owl named Oliver flew down from his branch. 'Greetings, Mabel,' he said solemnly. 'I've been waiting for you. I'll guide you on your journey.'",
+      "image_description": "Mabel and Oliver the Owl meeting under a large ancient tree",
+      "image_path": null
+    },
+    {
+      "scene_number": 2,
+      "text": "Mabel and Oliver ventured deeper into the woods, following a shimmering path of fairy dust. They met talking animals who challenged them to riddles and races. Mabel's heart pounded with excitement as they encountered a magical maze guarded by mischievous pixies. 'We must solve this maze to reach the enchanted lake,' Oliver hooted. As they entered, the walls closed in, and the path seemed impossible to navigate.",
+      "image_description": "Mabel and Oliver navigating a colorful, twisting maze filled with giggling pixies",
+      "image_path": null
+    },
+    {
+      "scene_number": 3,
+      "text": "With teamwork and courage, Mabel and Oliver solved the maze. They reached the enchanted lake just as the sun set, painting the sky with hues of gold and purple. The lake sparkled with magic, revealing a hidden underwater kingdom. A wise old tortoise swam up to them. 'You've proven your bravery and wit,' he said. 'I grant you this gift, Mabel.' He handed her a glowing acorn that grew into a magnificent tree, filling the woods with even more magic.",
+      "image_description": "Mabel and Oliver standing triumphantly beside the magical lake as it transforms",
+      "image_path": null
+    }
+  ],
+  "consistency_report": {
+    "per_scene": {
+      "1": {
+        "scene_number": 1,
+        "word_count": 74,
+        "length_score": 1.0,
+        "has_image": true
+      },
+      "2": {
+        "scene_number": 2,
+        "word_count": 68,
+        "length_score": 1.0,
+        "has_image": true
+      },
+      "3": {
+        "scene_number": 3,
+        "word_count": 81,
+        "length_score": 1.0,
+        "has_image": true
+      }
+    },
+    "overall": {
+      "avg_length_score": 1.0,
+      "image_coverage": 1.0
+    }
+  }
+}

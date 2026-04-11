@@ -2,8 +2,10 @@ import re
 import json
 import subprocess
 
+from backend.model_config import PROMPT_AGENT_MODEL
+
 class PromptAgent:
-    def __init__(self, model="mistral-nemo:12b"):
+    def __init__(self, model=PROMPT_AGENT_MODEL):
         self.model = model
 
     def _ask_ollama(self, prompt: str) -> str:

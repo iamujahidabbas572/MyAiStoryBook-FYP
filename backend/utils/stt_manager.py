@@ -12,6 +12,7 @@ import struct
 import tempfile
 import numpy as np
 from pathlib import Path
+from backend.model_config import STT_WHISPER_MODEL_SIZE
 
 # Whisper's expected sample rate
 WHISPER_SR = 16000
@@ -27,7 +28,7 @@ class WhisperSTTManager:
         return cls._instance
 
     def __init__(self):
-        self.model_size = "base"  # Options: tiny, base, small, medium, large
+        self.model_size = STT_WHISPER_MODEL_SIZE  # Options: tiny, base, small, medium, large
 
     def load_model(self):
         """Load Whisper model (lazy loading)"""

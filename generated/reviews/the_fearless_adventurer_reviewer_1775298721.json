@@ -1,0 +1,54 @@
+{
+  "title": "The Fearless Adventurer",
+  "setting": "An enchanted forest filled with mystical creatures and hidden treasures.",
+  "characters": [
+    "Luna, the Fearless Female Adventurer",
+    "Orion, a Wise Talking Owl"
+  ],
+  "scenes": [
+    {
+      "scene_number": 1,
+      "text": "In the heart of an uncharted forest, Luna, a spirited girl with fiery red hair and courage in her eyes, prepared for her latest adventure. She had heard tales of a mystical treasure hidden deep within the woods, guarded by legendary creatures. Orion, a wise old talking owl perched on her shoulder, offered words of caution but admired Luna's bravery. 'Let's explore, Orion!' Luna exclaimed, stepping into the enchanted forest filled with whispers of magic and mystery.",
+      "image_description": "Luna, determined, steps into a lush green forest with Orion on her shoulder",
+      "image_path": null
+    },
+    {
+      "scene_number": 2,
+      "text": "'We've reached the ancient ruins,' whispered Orion, his eyes reflecting the moonlight. Luna's heart pounded as she saw glowing orbs floating above the crumbling stone structures. 'Those must be the legendary fireflies!' she gasped. Suddenly, a majestic unicorn appeared, its horn ablaze with light. 'Greetings, adventurer,' it neighed softly. 'To find your treasure, you must answer this riddle: What has roots as nobody sees, Is taller than trees, Up, up it goes, And yet never grows?'",
+      "image_description": "Luna and Orion face a glowing unicorn in ancient ruins",
+      "image_path": null
+    },
+    {
+      "scene_number": 3,
+      "text": "'A mountain!' Luna shouted excitedly. The unicorn nodded, its horn flickering brighter. 'Well done! Follow the path of light, and you shall find your treasure.' Guided by the unicorn's horn, they walked until they reached a sparkling stream. There, under a willow tree draped in silver moonlight, lay a chest overflowing with golden apples. Luna picked one, took a bite, and laughed, 'It tastes like sunlight!' Orion hooted happily, 'We did it, Luna! You've found your treasure.'",
+      "image_description": "Luna holds a golden apple under the willow tree's silver moonlight",
+      "image_path": null
+    }
+  ],
+  "consistency_report": {
+    "per_scene": {
+      "1": {
+        "scene_number": 1,
+        "word_count": 79,
+        "length_score": 1.0,
+        "has_image": true
+      },
+      "2": {
+        "scene_number": 2,
+        "word_count": 78,
+        "length_score": 1.0,
+        "has_image": true
+      },
+      "3": {
+        "scene_number": 3,
+        "word_count": 79,
+        "length_score": 1.0,
+        "has_image": true
+      }
+    },
+    "overall": {
+      "avg_length_score": 1.0,
+      "image_coverage": 1.0
+    }
+  }
+}

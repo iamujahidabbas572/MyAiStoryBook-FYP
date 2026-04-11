@@ -3,6 +3,8 @@ import json
 import subprocess
 from typing import Dict, List, Tuple
 
+from backend.model_config import CHATBOT_AGENT_MODEL
+
 
 class ChatbotAgent:
     """
@@ -10,7 +12,7 @@ class ChatbotAgent:
     Maintains context of the story and conversation history
     """
 
-    def __init__(self, story_data: Dict, character_name: str, llm_model: str = "mistral-nemo:12b"):
+    def __init__(self, story_data: Dict, character_name: str, llm_model: str = CHATBOT_AGENT_MODEL):
         """
         Initialize chatbot with story context and character
         

@@ -3,6 +3,8 @@ import json
 import subprocess
 from typing import Dict, List, Tuple, Optional
 
+from backend.model_config import IDEA_WORKSHOP_AGENT_MODEL
+
 
 class IdeaWorkshopAgent:
     """
@@ -10,7 +12,7 @@ class IdeaWorkshopAgent:
     Maintains conversation context and asks structured questions
     """
 
-    def __init__(self, mode: str, conversation_history: List[Dict], llm_model: str = "mistral-nemo:12b"):
+    def __init__(self, mode: str, conversation_history: List[Dict], llm_model: str = IDEA_WORKSHOP_AGENT_MODEL):
         """
         Initialize workshop agent
         

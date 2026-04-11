@@ -3,19 +3,20 @@ import subprocess
 from typing import Dict, Any, Tuple, Optional
 
 from backend.models.story_schema import Story
+from backend.model_config import WRITER_AGENT_MODEL
 
 
 class WriterAgent:
     """
     WriterAgent
-    - Calls Ollama (mistral-nemo:12b) to produce a structured story JSON.
+    - Calls Ollama to produce a structured story JSON.
     - Ensures short, visual `image_description` prompts for compatibility with CLIP (≤77 tokens).
     - Validates with Story pydantic model.
     """
 
     def __init__(
         self,
-        llm_model: str = "mistral-nemo:12b",
+        llm_model: str = WRITER_AGENT_MODEL,
         max_retries: int = 2,
         max_scenes: Optional[int] = 3,
         genre: str = "Fantasy",

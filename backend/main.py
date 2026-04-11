@@ -23,6 +23,7 @@ from backend.agents.chatbot_agent import ChatbotAgent
 from backend.utils.tts_manager import get_tts_manager
 from backend.utils.evaluation_manager import get_evaluation_manager
 from backend.utils.ollama_manager import OllamaManager
+from backend.model_config import IMAGE_PROMPT_CONDENSER_MODEL
 
 # Feature flag for LangChain Workshop Agent
 USE_LANGCHAIN_WORKSHOP = True  # Set to False to use original implementation
@@ -374,7 +375,7 @@ Description: {full_description_with_style}
 
 Short visual prompt:"""
                 proc = subprocess.run(
-                    ["ollama", "run", "mistral-nemo:12b"],
+                    ["ollama", "run", IMAGE_PROMPT_CONDENSER_MODEL],
                     input=condense_request.encode("utf-8"),
                     capture_output=True,
                     check=False,
@@ -1362,6 +1363,80 @@ async def download_story_pdf(
     except Exception as e:
         traceback.print_exc()
         raise HTTPException(status_code=500, detail=f"Error downloading PDF: {str(e)}")
+
+
+# -------------------------
+# TTS Audio Download (ZIP)
+# -------------------------
+@app.get("/api/stories/{story_id}/download-audio")
+async def download_audio(
+    story_id: int,
+    voice: str = "female",
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Download all TTS audio files for a story as a ZIP archive.
+    Generates audio if not already cached.
+    """
+    import zipfile
+    
+    try:
+        # Fetch story from DB
+        db_story = db.query(Story).filter(Story.id == story_id).first()
+        if not db_story:
+            raise HTTPException(status_code=404, detail="Story not found")
+        
+        if db_story.user_id != current_user.id:
+            raise HTTPException(status_code=403, detail="You do not have permission to download this audio")
+        
+        story_data = db_story.story_data
+        scenes = story_data.get("scenes", [])
+        
+        if not scenes:
+            raise HTTPException(status_code=400, detail="Story has no scenes")
+        
+        # Generate TTS for all scenes
+        tts_manager = get_tts_manager()
+        audio_files = []
+        
+        for scene in scenes:
+            scene_num = scene.get("scene_number")
+            text = scene.get("text", "")
+            if text and scene_num:
+                audio_url = tts_manager.generate_audio(text, story_id, scene_num, voice)
+                # audio_url is like /generated/audio/story_X_scene_Y_voice.wav
+                audio_filename = os.path.basename(audio_url)
+                audio_path = os.path.join(AUDIO_DIR, audio_filename)
+                if os.path.exists(audio_path):
+                    audio_files.append((audio_path, f"scene_{scene_num}_{voice}.wav"))
+        
+        if not audio_files:
+            raise HTTPException(status_code=404, detail="No audio files could be generated")
+        
+        # Create ZIP file
+        safe_title = sanitize_filename(story_data.get("title", "untitled"))
+        zip_filename = f"{safe_title}_audio_{voice}.zip"
+        zip_path = os.path.join(GENERATED_DIR, "exports", zip_filename)
+        os.makedirs(os.path.dirname(zip_path), exist_ok=True)
+        
+        with zipfile.ZipFile(zip_path, 'w', zipfile.ZIP_DEFLATED) as zf:
+            for audio_path, archive_name in audio_files:
+                zf.write(audio_path, archive_name)
+        
+        print(f"🔊 Created audio ZIP: {zip_path} ({len(audio_files)} files)")
+        
+        return FileResponse(
+            path=zip_path,
+            filename=zip_filename,
+            media_type="application/zip"
+        )
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        traceback.print_exc()
+        raise HTTPException(status_code=500, detail=f"Audio download error: {str(e)}")
 
 
 # -------------------------

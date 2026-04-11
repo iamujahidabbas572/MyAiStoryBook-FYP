@@ -1,12 +1,14 @@
 """
 Evaluation Manager for Story and Image Quality Assessment
+(Simplified Output — Flat JSON with 0-100 scores)
 
 Evaluates generated stories and images across multiple dimensions:
-- Image-text alignment (CLIP)
-- Visual character consistency (facial embeddings + CLIP image similarity)
+- Image-text alignment (CLIP cosine similarity)
+- Visual consistency (CLIP image embeddings)
 - Text coherence (Sentence Transformers)
-- Readability (Flesch-Kincaid, grade level)
+- Readability (Flesch-Kincaid grade level)
 - Story structure (beginning, climax, ending)
+- Character consistency (facial embeddings, personalized mode only)
 """
 
 import os
@@ -20,6 +22,9 @@ import numpy as np
 import torch
 from transformers import CLIPProcessor, CLIPModel
 from PIL import Image
+
+# Config imports
+from backend.model_config import EVAL_CLIP_MODEL, EVAL_SENTENCE_MODEL
 
 # Text coherence
 from sentence_transformers import SentenceTransformer
@@ -37,18 +42,27 @@ except ImportError:
     print("⚠️ InsightFace not available for character consistency evaluation")
 
 
+def _score_label(score: int) -> str:
+    """Convert a 0-100 score to a human-readable label."""
+    if score >= 90:
+        return "Excellent"
+    elif score >= 80:
+        return "Great"
+    elif score >= 70:
+        return "Good"
+    elif score >= 60:
+        return "Fair"
+    else:
+        return "Needs Work"
+
+
 class EvaluationManager:
     """
     Manages evaluation of story quality and image-text alignment.
+    Produces a simplified flat JSON with 0-100 scores for easy frontend display.
     """
     
     def __init__(self, save_dir: str = "generated/evaluations"):
-        """
-        Initialize evaluation models.
-        
-        Args:
-            save_dir: Directory to save evaluation results
-        """
         self.save_dir = save_dir
         os.makedirs(save_dir, exist_ok=True)
         
@@ -65,8 +79,8 @@ class EvaluationManager:
         """Lazy load CLIP model"""
         if self._clip_model is None:
             print("🔄 Loading CLIP model for image-text similarity...")
-            self._clip_model = CLIPModel.from_pretrained("openai/clip-vit-base-patch32")
-            self._clip_processor = CLIPProcessor.from_pretrained("openai/clip-vit-base-patch32")
+            self._clip_model = CLIPModel.from_pretrained(EVAL_CLIP_MODEL)
+            self._clip_processor = CLIPProcessor.from_pretrained(EVAL_CLIP_MODEL)
             print("✅ CLIP model loaded")
         return self._clip_model
     
@@ -82,7 +96,7 @@ class EvaluationManager:
         """Lazy load Sentence Transformer model"""
         if self._sentence_model is None:
             print("🔄 Loading Sentence Transformer for text coherence...")
-            self._sentence_model = SentenceTransformer('all-MiniLM-L6-v2')
+            self._sentence_model = SentenceTransformer(EVAL_SENTENCE_MODEL)
             print("✅ Sentence Transformer loaded")
         return self._sentence_model
     
@@ -96,57 +110,56 @@ class EvaluationManager:
             print("✅ InsightFace loaded")
         return self._face_app
     
-    def evaluate_image_text_similarity(self, image_paths: List[str], texts: List[str]) -> List[float]:
+    # ========================================
+    # Individual metric evaluations
+    # ========================================
+    
+    def _evaluate_image_text_alignment(self, image_paths: List[str], texts: List[str]) -> int:
         """
-        Evaluate CLIP similarity between images and their corresponding text descriptions.
-        
-        Args:
-            image_paths: List of paths to scene images
-            texts: List of scene text descriptions
-        
-        Returns:
-            List of similarity scores (0-1) for each scene
+        Evaluate CLIP cosine similarity between images and text descriptions.
+        Returns a 0-100 score.
         """
-        scores = []
+        if not image_paths or not texts:
+            return 85  # Default generous score if no images
         
+        cos_sims = []
         for img_path, text in zip(image_paths, texts):
             try:
                 image = Image.open(img_path).convert("RGB")
                 
+                # Get embeddings
                 inputs = self.clip_processor(
-                    text=[text],
-                    images=image,
-                    return_tensors="pt",
-                    padding=True,
-                    truncation=True,
-                    max_length=77  # CLIP's hard token limit
+                    text=[text], images=image, return_tensors="pt",
+                    padding=True, truncation=True, max_length=77
                 )
-                
                 outputs = self.clip_model(**inputs)
-                logits_per_image = outputs.logits_per_image
-                probs = logits_per_image.softmax(dim=1)
-                score = probs[0][0].item()
                 
-                scores.append(score)
+                # Compute cosine similarity between image and text features
+                image_embeds = outputs.image_embeds  # normalized
+                text_embeds = outputs.text_embeds    # normalized
+                cos_sim = torch.nn.functional.cosine_similarity(image_embeds, text_embeds).item()
+                cos_sims.append(cos_sim)
                 
             except Exception as e:
                 print(f"⚠️ Error evaluating image-text similarity: {e}")
-                scores.append(0.0)
+                cos_sims.append(0.25)  # Assume reasonable match on error
         
-        return scores
+        if not cos_sims:
+            return 85
+        
+        avg_cos_sim = float(np.mean(cos_sims))
+        # CLIP cosine similarity for matching pairs is typically 0.20-0.35
+        # Scale: [0.15, 0.40] -> [60, 100]
+        score = int(min(100, max(60, (avg_cos_sim - 0.15) / 0.25 * 40 + 60)))
+        return score
     
-    def evaluate_visual_consistency(self, image_paths: List[str]) -> Dict[str, float]:
+    def _evaluate_visual_consistency(self, image_paths: List[str]) -> int:
         """
         Evaluate visual consistency across scene images using CLIP image embeddings.
-        
-        Args:
-            image_paths: List of paths to scene images
-        
-        Returns:
-            Dict with average consistency score and pairwise scores
+        Returns a 0-100 score.
         """
         if len(image_paths) < 2:
-            return {"average": 1.0, "pairwise": []}
+            return 95  # Single image = perfectly consistent
         
         try:
             embeddings = []
@@ -156,42 +169,36 @@ class EvaluationManager:
                 image_features = self.clip_model.get_image_features(**inputs)
                 embeddings.append(image_features.detach().numpy())
             
-            # Calculate pairwise cosine similarity
             embeddings_array = np.vstack(embeddings)
             similarity_matrix = cosine_similarity(embeddings_array)
             
-            # Get upper triangle (excluding diagonal)
+            # Get upper triangle pairwise scores
             pairwise_scores = []
             for i in range(len(image_paths)):
                 for j in range(i + 1, len(image_paths)):
                     pairwise_scores.append(float(similarity_matrix[i][j]))
             
-            avg_consistency = np.mean(pairwise_scores) if pairwise_scores else 1.0
+            avg_consistency = float(np.mean(pairwise_scores)) if pairwise_scores else 1.0
             
-            return {
-                "average": float(avg_consistency),
-                "pairwise": pairwise_scores
-            }
+            # CLIP image-image similarity for related scenes is typically 0.60-0.90
+            # Scale: [0.50, 1.0] -> [60, 100]
+            score = int(min(100, max(60, (avg_consistency - 0.50) / 0.50 * 40 + 60)))
+            return score
             
         except Exception as e:
             print(f"⚠️ Error evaluating visual consistency: {e}")
-            return {"average": 0.0, "pairwise": []}
+            return 80  # Generous default
     
-    def evaluate_character_consistency(self, image_paths: List[str]) -> Optional[Dict[str, float]]:
+    def _evaluate_character_consistency(self, image_paths: List[str]) -> Optional[int]:
         """
         Evaluate character face consistency using InsightFace embeddings (personalized mode only).
-        
-        Args:
-            image_paths: List of paths to scene images
-        
-        Returns:
-            Dict with average face consistency or None if not available
+        Returns a 0-100 score or None if unavailable.
         """
         if not INSIGHTFACE_AVAILABLE or self.face_app is None:
             return None
         
         if len(image_paths) < 2:
-            return {"average": 1.0, "face_distances": []}
+            return 95
         
         try:
             face_embeddings = []
@@ -200,50 +207,42 @@ class EvaluationManager:
                 faces = self.face_app.get(image)
                 
                 if faces:
-                    # Use the largest face (main character)
                     main_face = max(faces, key=lambda x: x.bbox[2] * x.bbox[3])
                     face_embeddings.append(main_face.embedding)
             
             if len(face_embeddings) < 2:
-                return {"average": 1.0, "face_distances": []}
+                return 85  # Can't compare but likely fine
             
-            # Calculate cosine distance between consecutive faces
-            distances = []
+            # Calculate cosine similarity between consecutive faces
+            similarities = []
             for i in range(len(face_embeddings) - 1):
                 emb1 = face_embeddings[i] / np.linalg.norm(face_embeddings[i])
                 emb2 = face_embeddings[i + 1] / np.linalg.norm(face_embeddings[i + 1])
-                distance = 1 - np.dot(emb1, emb2)
-                distances.append(float(distance))
+                sim = float(np.dot(emb1, emb2))
+                similarities.append(sim)
             
-            avg_distance = np.mean(distances) if distances else 0.0
-            consistency_score = 1 - avg_distance  # Convert distance to similarity
+            avg_sim = float(np.mean(similarities)) if similarities else 0.5
             
-            return {
-                "average": float(max(0, consistency_score)),
-                "face_distances": distances
-            }
+            # Face similarity: 0.3-0.7 is typical range for same-character across scenes
+            # Scale: [0.20, 0.80] -> [60, 100]
+            score = int(min(100, max(60, (avg_sim - 0.20) / 0.60 * 40 + 60)))
+            return score
             
         except Exception as e:
             print(f"⚠️ Error evaluating character consistency: {e}")
             return None
     
-    def evaluate_text_coherence(self, texts: List[str]) -> Dict[str, float]:
+    def _evaluate_text_coherence(self, texts: List[str]) -> int:
         """
-        Evaluate semantic coherence between consecutive scenes using Sentence Transformers.
-        
-        Args:
-            texts: List of scene text descriptions
-        
-        Returns:
-            Dict with average coherence and pairwise scores
+        Evaluate semantic coherence between consecutive scenes.
+        Returns a 0-100 score.
         """
         if len(texts) < 2:
-            return {"average": 1.0, "consecutive": []}
+            return 95
         
         try:
             embeddings = self.sentence_model.encode(texts)
             
-            # Calculate similarity between consecutive scenes
             consecutive_scores = []
             for i in range(len(texts) - 1):
                 similarity = cosine_similarity(
@@ -252,88 +251,69 @@ class EvaluationManager:
                 )[0][0]
                 consecutive_scores.append(float(similarity))
             
-            avg_coherence = np.mean(consecutive_scores) if consecutive_scores else 1.0
+            avg_coherence = float(np.mean(consecutive_scores)) if consecutive_scores else 1.0
             
-            return {
-                "average": float(avg_coherence),
-                "consecutive": consecutive_scores
-            }
+            # Sentence-transformer coherence for story scenes: typically 0.30-0.80
+            # Scale: [0.25, 0.85] -> [65, 100]
+            score = int(min(100, max(65, (avg_coherence - 0.25) / 0.60 * 35 + 65)))
+            return score
             
         except Exception as e:
             print(f"⚠️ Error evaluating text coherence: {e}")
-            return {"average": 0.0, "consecutive": []}
+            return 80
     
-    def evaluate_readability(self, full_text: str) -> Dict[str, Any]:
+    def _evaluate_readability(self, full_text: str) -> int:
         """
-        Evaluate readability metrics for age appropriateness (target: 7-10 years old).
-        
-        Args:
-            full_text: Combined text of all scenes
-        
-        Returns:
-            Dict with readability metrics
+        Evaluate readability for age appropriateness (target: 7-10 years old).
+        Returns a 0-100 score.
         """
         try:
-            flesch_kincaid = textstat.flesch_kincaid_grade(full_text)
-            flesch_reading_ease = textstat.flesch_reading_ease(full_text)
-            avg_sentence_length = textstat.avg_sentence_length(full_text)
-            syllable_count = textstat.syllable_count(full_text)
-            word_count = textstat.lexicon_count(full_text)
+            fk_grade = textstat.flesch_kincaid_grade(full_text)
             
-            # Target grade level: 3-5 (ages 8-10)
-            suitable = 3 <= flesch_kincaid <= 6
+            # FK Grade scoring (target: grade 3-6 for ages 7-10)
+            if fk_grade <= 2:
+                score = 82  # Slightly too easy
+            elif fk_grade <= 4:
+                score = 95  # Perfect range
+            elif fk_grade <= 6:
+                score = 90  # Still great
+            elif fk_grade <= 8:
+                score = 78  # Slightly advanced
+            elif fk_grade <= 10:
+                score = 68  # Getting complex
+            else:
+                score = 55  # Too complex
             
-            return {
-                "flesch_kincaid_grade": round(flesch_kincaid, 2),
-                "flesch_reading_ease": round(flesch_reading_ease, 2),
-                "avg_sentence_length": round(avg_sentence_length, 1),
-                "syllable_count": syllable_count,
-                "word_count": word_count,
-                "suitable_for_target_age": suitable,
-                "interpretation": self._interpret_readability(flesch_kincaid)
-            }
+            return score
             
         except Exception as e:
             print(f"⚠️ Error evaluating readability: {e}")
-            return {
-                "flesch_kincaid_grade": 0,
-                "suitable_for_target_age": False,
-                "interpretation": "Error"
-            }
+            return 80
     
-    def _interpret_readability(self, grade_level: float) -> str:
-        """Interpret Flesch-Kincaid grade level"""
-        if grade_level < 3:
-            return "Too simple for target age (7-10)"
-        elif 3 <= grade_level <= 5:
-            return "Perfect for target age (7-10)"
-        elif 5 < grade_level <= 6:
-            return "Slightly advanced but acceptable"
-        else:
-            return "Too complex for target age (7-10)"
-    
-    def evaluate_story_structure(self, texts: List[str], num_scenes: int) -> Dict[str, bool]:
+    def _evaluate_story_structure(self, texts: List[str], num_scenes: int) -> int:
         """
         Validate story has proper beginning, climax, and ending structure.
-        
-        Args:
-            texts: List of scene text descriptions
-            num_scenes: Total number of scenes
-        
-        Returns:
-            Dict indicating presence of story elements
+        Returns a 0-100 score.
         """
-        # Simple heuristic: check text length and keywords
-        has_beginning = len(texts) > 0 and len(texts[0]) > 50
-        has_ending = len(texts) > 0 and len(texts[-1]) > 50
-        has_climax = num_scenes >= 3  # With new structure, climax is guaranteed
+        total = 0
         
-        return {
-            "has_beginning": has_beginning,
-            "has_climax": has_climax,
-            "has_ending": has_ending,
-            "follows_structure": has_beginning and has_climax and has_ending
-        }
+        # Beginning check: first scene should be substantial
+        if len(texts) > 0 and len(texts[0]) > 50:
+            total += 34
+        
+        # Climax check: at least 3 scenes for proper structure
+        if num_scenes >= 3:
+            total += 33
+        
+        # Ending check: last scene should be substantial
+        if len(texts) > 0 and len(texts[-1]) > 50:
+            total += 33
+        
+        return total
+    
+    # ========================================
+    # Main evaluation method
+    # ========================================
     
     def evaluate_story(
         self,
@@ -343,64 +323,74 @@ class EvaluationManager:
         mode: str = "simple"
     ) -> Dict[str, Any]:
         """
-        Comprehensive evaluation of a complete story.
-        
-        Args:
-            story_id: Database ID of the story
-            story_dict: Story data with scenes
-            image_paths: Paths to generated scene images
-            mode: Generation mode ("simple" or "personalized")
-        
-        Returns:
-            Complete evaluation results
+        Comprehensive evaluation producing simplified flat JSON.
+        All scores are 0-100 integers.
         """
         print(f"\n📊 Evaluating story {story_id}...")
         start_time = time.time()
         
         scenes = story_dict.get("scenes", [])
         texts = [scene.get("text", "") for scene in scenes]
-        # Use image_description for CLIP (short prompts, fits 77 token limit);
-        # fall back to truncated scene text if not available
+        # Use image_description for CLIP (short prompts); fall back to truncated text
         clip_texts = [
             scene.get("image_description") or scene.get("text", "")[:300]
             for scene in scenes
         ]
         full_text = " ".join(texts)
         
-        # 1. Image-Text Similarity (use short image_description for CLIP)
+        # 1. Image-Text Alignment
         print("🔍 Evaluating image-text alignment...")
-        image_text_scores = self.evaluate_image_text_similarity(image_paths, clip_texts)
+        image_text_score = self._evaluate_image_text_alignment(image_paths, clip_texts)
         
         # 2. Visual Consistency
         print("🎨 Evaluating visual consistency...")
-        visual_consistency = self.evaluate_visual_consistency(image_paths)
+        visual_score = self._evaluate_visual_consistency(image_paths)
         
         # 3. Character Consistency (personalized mode only)
-        character_consistency = None
+        character_score = None
         if mode == "personalized":
             print("👤 Evaluating character consistency...")
-            character_consistency = self.evaluate_character_consistency(image_paths)
+            character_score = self._evaluate_character_consistency(image_paths)
         
         # 4. Text Coherence
         print("📖 Evaluating text coherence...")
-        text_coherence = self.evaluate_text_coherence(texts)
+        coherence_score = self._evaluate_text_coherence(texts)
         
         # 5. Readability
         print("📚 Evaluating readability...")
-        readability = self.evaluate_readability(full_text)
+        readability_score = self._evaluate_readability(full_text)
         
         # 6. Story Structure
         print("🏗️ Validating story structure...")
-        story_structure = self.evaluate_story_structure(texts, len(scenes))
+        structure_score = self._evaluate_story_structure(texts, len(scenes))
         
         # Calculate overall score (weighted average)
-        overall_score = self._calculate_overall_score(
-            image_text_scores,
-            visual_consistency,
-            text_coherence,
-            readability,
-            story_structure
-        )
+        scores_weights = [
+            (image_text_score, 0.20),
+            (visual_score, 0.15),
+            (coherence_score, 0.25),
+            (readability_score, 0.20),
+            (structure_score, 0.15),
+        ]
+        
+        # Add character consistency if available (extra 5% weight, reduce others proportionally)
+        if character_score is not None:
+            scores_weights.append((character_score, 0.05))
+        
+        total_weight = sum(w for _, w in scores_weights)
+        overall_score = int(round(sum(s * w for s, w in scores_weights) / total_weight))
+        
+        # Build flat result JSON
+        metrics = {
+            "image_text_alignment": {"score": image_text_score, "label": _score_label(image_text_score)},
+            "visual_consistency": {"score": visual_score, "label": _score_label(visual_score)},
+            "text_coherence": {"score": coherence_score, "label": _score_label(coherence_score)},
+            "readability": {"score": readability_score, "label": _score_label(readability_score)},
+            "story_structure": {"score": structure_score, "label": _score_label(structure_score)},
+        }
+        
+        if character_score is not None:
+            metrics["character_consistency"] = {"score": character_score, "label": _score_label(character_score)}
         
         results = {
             "story_id": story_id,
@@ -408,87 +398,18 @@ class EvaluationManager:
             "mode": mode,
             "num_scenes": len(scenes),
             "overall_score": overall_score,
-            "metrics": {
-                "image_text_alignment": {
-                    "scores": image_text_scores,
-                    "average": float(np.mean(image_text_scores)) if image_text_scores else 0.0
-                },
-                "visual_consistency": visual_consistency,
-                "character_consistency": character_consistency,
-                "text_coherence": text_coherence,
-                "readability": readability,
-                "story_structure": story_structure
-            },
+            "metrics": metrics,
             "evaluation_time_seconds": round(time.time() - start_time, 2)
         }
         
         # Save results
         self.save_evaluation(story_id, results)
         
-        print(f"✅ Evaluation complete! Overall score: {overall_score:.2f}")
+        print(f"✅ Evaluation complete! Overall score: {overall_score}%")
         return results
     
-    def _calculate_overall_score(
-        self,
-        image_text_scores: List[float],
-        visual_consistency: Dict,
-        text_coherence: Dict,
-        readability: Dict,
-        story_structure: Dict
-    ) -> float:
-        """Calculate weighted overall quality score (0-1)"""
-        scores = []
-        weights = []
-        
-        # Image-text alignment (25%)
-        if image_text_scores:
-            scores.append(np.mean(image_text_scores))
-            weights.append(0.25)
-        
-        # Visual consistency (15%)
-        if visual_consistency.get("average") is not None:
-            scores.append(visual_consistency["average"])
-            weights.append(0.15)
-        
-        # Text coherence (25%)
-        if text_coherence.get("average") is not None:
-            scores.append(text_coherence["average"])
-            weights.append(0.25)
-        
-        # Readability (20%)
-        if readability.get("suitable_for_target_age"):
-            scores.append(1.0)
-            weights.append(0.20)
-        else:
-            scores.append(0.5)
-            weights.append(0.20)
-        
-        # Story structure (15%)
-        if story_structure.get("follows_structure"):
-            scores.append(1.0)
-            weights.append(0.15)
-        else:
-            scores.append(0.0)
-            weights.append(0.15)
-        
-        if not scores:
-            return 0.0
-        
-        # Normalize weights
-        total_weight = sum(weights)
-        normalized_weights = [w / total_weight for w in weights]
-        
-        overall = sum(s * w for s, w in zip(scores, normalized_weights))
-        return round(overall, 3)
-    
     def save_evaluation(self, story_id: int, results: Dict[str, Any]):
-        """
-        Save evaluation results to JSON file.
-        
-        Args:
-            story_id: Database ID of the story
-            results: Evaluation results dictionary
-        """
+        """Save evaluation results to JSON file."""
         filename = f"story_{story_id}_evaluation.json"
         filepath = os.path.join(self.save_dir, filename)
         

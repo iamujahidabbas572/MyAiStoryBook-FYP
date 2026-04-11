@@ -62,6 +62,7 @@ const StoryDisplay: React.FC<StoryDisplayProps> = ({ story, storyId, onReset }) 
   const [currentAudioUrl, setCurrentAudioUrl] = useState<string | null>(null);
   const [autoPageNotice, setAutoPageNotice] = useState<string | null>(null);
   const [isDownloading, setIsDownloading] = useState<boolean>(false);
+  const [isAudioDownloading, setIsAudioDownloading] = useState<boolean>(false);
   const [isEvalModalOpen, setIsEvalModalOpen] = useState<boolean>(false);
   const [evalData, setEvalData] = useState<any>(null);
   const [isEvalLoading, setIsEvalLoading] = useState<boolean>(false);
@@ -179,6 +180,45 @@ const StoryDisplay: React.FC<StoryDisplayProps> = ({ story, storyId, onReset }) 
       alert("Error connecting to server for download.");
     } finally {
       setIsDownloading(false);
+    }
+  };
+
+  const handleAudioDownload = async () => {
+    if (!storyId) {
+      alert("Story ID not found. Cannot download audio.");
+      return;
+    }
+
+    setIsAudioDownloading(true);
+    try {
+      const headers: Record<string, string> = {};
+      if (token) {
+        headers['Authorization'] = `Bearer ${token}`;
+      }
+
+      const response = await fetch(`http://localhost:8000/api/stories/${storyId}/download-audio?voice=${selectedVoice}`, {
+        headers
+      });
+      if (response.ok) {
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        const safeTitle = story.title.replace(/[^\w\s-]/g, '').replace(/[\s-]+/g, '_').toLowerCase();
+        a.download = `${safeTitle}_audio.zip`;
+        document.body.appendChild(a);
+        a.click();
+        window.URL.revokeObjectURL(url);
+        document.body.removeChild(a);
+      } else {
+        const errorData = await response.json().catch(() => ({}));
+        alert(`Failed to download audio: ${errorData.detail || 'Unknown error'}`);
+      }
+    } catch (err) {
+      console.error("Audio download failed:", err);
+      alert("Error connecting to server for audio download.");
+    } finally {
+      setIsAudioDownloading(false);
     }
   };
 
@@ -393,6 +433,18 @@ const StoryDisplay: React.FC<StoryDisplayProps> = ({ story, storyId, onReset }) 
           </button>
 
           <button
+            className={`download-audio-btn ${isAudioDownloading ? 'loading' : ''}`}
+            onClick={handleAudioDownload}
+            disabled={isAudioDownloading}
+            title="Download all TTS audio as ZIP"
+          >
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: '6px' }}>
+              <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"></path>
+            </svg>
+            <span>{isAudioDownloading ? "Preparing Audio..." : "Download Audio"}</span>
+          </button>
+
+          <button
             className="eval-btn"
             onClick={handleOpenEvaluation}
             title="View Story Evaluation"
@@ -501,10 +553,10 @@ const StoryDisplay: React.FC<StoryDisplayProps> = ({ story, storyId, onReset }) 
                           d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
                         />
                         <path className="circle"
-                          strokeDasharray={`${Math.round(evalData.overall_score * 100)}, 100`}
+                          strokeDasharray={`${evalData.overall_score || 0}, 100`}
                           d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
                         />
-                        <text x="18" y="20.35" className="percentage">{Math.round(evalData.overall_score * 100)}%</text>
+                        <text x="18" y="20.35" className="percentage">{evalData.overall_score || 0}%</text>
                       </svg>
                     </div>
                     <div className="eval-score-text">
@@ -519,10 +571,11 @@ const StoryDisplay: React.FC<StoryDisplayProps> = ({ story, storyId, onReset }) 
                       <div className="metric-details">
                         <h4>Visual Consistency</h4>
                         <div className="metric-bar-bg">
-                          <div className="metric-bar-fill" style={{width: `${(evalData.metrics?.visual_consistency?.average || 0) * 100}%`}}></div>
+                          <div className="metric-bar-fill" style={{width: `${evalData.metrics?.visual_consistency?.score || 0}%`}}></div>
                         </div>
+                        <span className="metric-label">{evalData.metrics?.visual_consistency?.label || ''}</span>
                       </div>
-                      <span className="metric-value">{((evalData.metrics?.visual_consistency?.average || 0) * 100).toFixed(0)}%</span>
+                      <span className="metric-value">{evalData.metrics?.visual_consistency?.score || 0}%</span>
                     </div>
                     
                     <div className="eval-metric">
@@ -530,10 +583,11 @@ const StoryDisplay: React.FC<StoryDisplayProps> = ({ story, storyId, onReset }) 
                       <div className="metric-details">
                         <h4>Text Coherence</h4>
                         <div className="metric-bar-bg">
-                          <div className="metric-bar-fill" style={{width: `${(evalData.metrics?.text_coherence?.average || 0) * 100}%`}}></div>
+                          <div className="metric-bar-fill" style={{width: `${evalData.metrics?.text_coherence?.score || 0}%`}}></div>
                         </div>
+                        <span className="metric-label">{evalData.metrics?.text_coherence?.label || ''}</span>
                       </div>
-                      <span className="metric-value">{((evalData.metrics?.text_coherence?.average || 0) * 100).toFixed(0)}%</span>
+                      <span className="metric-value">{evalData.metrics?.text_coherence?.score || 0}%</span>
                     </div>
 
                     <div className="eval-metric">
@@ -541,22 +595,24 @@ const StoryDisplay: React.FC<StoryDisplayProps> = ({ story, storyId, onReset }) 
                       <div className="metric-details">
                         <h4>Readability</h4>
                         <div className="metric-bar-bg">
-                          <div className="metric-bar-fill" style={{width: `${Math.min(Math.max(evalData.metrics?.readability?.flesch_reading_ease || 0, 0), 100)}%`}}></div>
+                          <div className="metric-bar-fill" style={{width: `${evalData.metrics?.readability?.score || 0}%`}}></div>
                         </div>
+                        <span className="metric-label">{evalData.metrics?.readability?.label || ''}</span>
                       </div>
-                      <span className="metric-value">{Math.round(Math.min(Math.max(evalData.metrics?.readability?.flesch_reading_ease || 0, 0), 100))}%</span>
+                      <span className="metric-value">{evalData.metrics?.readability?.score || 0}%</span>
                     </div>
                     
-                    {evalData.metrics?.character_consistency?.average !== undefined && (
+                    {evalData.metrics?.character_consistency && (
                       <div className="eval-metric">
                         <span className="metric-icon">👤</span>
                         <div className="metric-details">
                           <h4>Character Likeness</h4>
                           <div className="metric-bar-bg">
-                            <div className="metric-bar-fill" style={{width: `${(evalData.metrics?.character_consistency?.average || 0) * 100}%`}}></div>
+                            <div className="metric-bar-fill" style={{width: `${evalData.metrics?.character_consistency?.score || 0}%`}}></div>
                           </div>
+                          <span className="metric-label">{evalData.metrics?.character_consistency?.label || ''}</span>
                         </div>
-                        <span className="metric-value">{((evalData.metrics?.character_consistency?.average || 0) * 100).toFixed(0)}%</span>
+                        <span className="metric-value">{evalData.metrics?.character_consistency?.score || 0}%</span>
                       </div>
                     )}
                   </div>

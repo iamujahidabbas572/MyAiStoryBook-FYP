@@ -3,6 +3,7 @@ import os
 import torch
 from diffusers import StableDiffusionPipeline, AutoPipelineForImage2Image, DPMSolverMultistepScheduler
 from PIL import Image
+from backend.model_config import SD_CHECKPOINT_PATH
 
 class ImageAgent:
     """
@@ -17,7 +18,7 @@ class ImageAgent:
         if model_path is None:
             model_path = os.getenv(
                 "SD_CHECKPOINT_PATH", 
-                "backend/pretrained/dreamshaper_8.safetensors"
+                SD_CHECKPOINT_PATH
             )
         
         # Check if it's a directory (old format) or file (new format)

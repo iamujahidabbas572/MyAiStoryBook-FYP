@@ -1,0 +1,54 @@
+{
+  "title": "The Whispering Woods",
+  "setting": "An enchanted forest filled with luminescent plants and whispering winds.",
+  "characters": [
+    "Eldridge the Explorer",
+    "Luna the Moon Sprite"
+  ],
+  "scenes": [
+    {
+      "scene_number": 1,
+      "text": "Deep in the heart of the Whispering Woods, Eldridge the Explorer followed the soft murmurs of ancient secrets. He wore his trusty backpack filled with maps and tools, his eyes gleaming with curiosity. The woods were unlike any he'd seen before, bathed in a gentle glow from bioluminescent plants. As he listened closely, he heard a distinct whisper promising a hidden treasure. Eldridge's heart pounded with excitement as he ventured deeper.",
+      "image_description": "Eldridge listening intently to whispers amidst glowing flora",
+      "image_path": null
+    },
+    {
+      "scene_number": 2,
+      "text": "Eldridge stumbled upon a clearing where a small, crystal-clear pool sparkled under the moonlight. The whispers grew louder here, echoing off the water's surface. Suddenly, a tiny figure emerged from behind a lily pad - Luna, a moon sprite! 'Human,' she said, her voice like tinkling bells, 'you've reached the Moonlit Pond. I guard its secrets.' Eldridge respectfully introduced himself and asked about the treasure. Luna smiled mischievously, 'The whispers speak of a magical artifact hidden within the Moonstone Cavern. But beware, the path is guarded by riddles.'",
+      "image_description": "Eldridge meeting Luna beside the glowing pool",
+      "image_path": null
+    },
+    {
+      "scene_number": 3,
+      "text": "With determination in his eyes and Luna's guidance, Eldridge navigated the Moonstone Cavern, answering riddles posed by stone gargoyles. At last, they reached the treasure chamber. There, on a pedestal of moonstone, rested an exquisite hourglass filled with shimmering stardust. As Eldridge picked it up, the whispers ceased, replaced by a profound silence. He thanked Luna and promised to protect this treasure always. Together, they walked back through the woods, now quiet but for their laughter and the soft rustling of leaves.",
+      "image_description": "Eldridge holding the hourglass, Luna smiling beside him in the peaceful cavern",
+      "image_path": null
+    }
+  ],
+  "consistency_report": {
+    "per_scene": {
+      "1": {
+        "scene_number": 1,
+        "word_count": 73,
+        "length_score": 1.0,
+        "has_image": true
+      },
+      "2": {
+        "scene_number": 2,
+        "word_count": 90,
+        "length_score": 1.0,
+        "has_image": true
+      },
+      "3": {
+        "scene_number": 3,
+        "word_count": 83,
+        "length_score": 1.0,
+        "has_image": true
+      }
+    },
+    "overall": {
+      "avg_length_score": 1.0,
+      "image_coverage": 1.0
+    }
+  }
+}

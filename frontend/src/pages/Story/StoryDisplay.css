@@ -1171,6 +1171,45 @@
   }
 }
 
+/* ========== DOWNLOAD AUDIO BUTTON ========== */
+.download-audio-btn {
+  display: flex;
+  align-items: center;
+  background: linear-gradient(135deg, #6a3093 0%, #a044ff 100%);
+  border: none;
+  border-radius: var(--radius-lg);
+  padding: var(--spacing-sm) var(--spacing-lg);
+  color: white !important;
+  font-family: var(--font-primary);
+  font-weight: 600;
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 4px 12px rgba(106, 48, 147, 0.3);
+}
+
+.download-audio-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(106, 48, 147, 0.4);
+  filter: brightness(1.1);
+}
+
+.download-audio-btn:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.download-audio-btn:disabled {
+  background: #a0a0a0;
+  cursor: wait;
+  box-shadow: none;
+}
+
+.download-audio-btn svg {
+  width: 18px;
+  height: 18px;
+  fill: white;
+}
+
 /* ========== EVALUATION MODAL & BUTTON ========== */
 .eval-btn {
   display: flex;
@@ -1426,6 +1465,14 @@
   font-weight: 600;
   font-size: 0.95rem;
   color: #6B5B4F;
+}
+
+.metric-label {
+  font-size: 0.7rem;
+  color: #999;
+  margin-top: 2px;
+  font-family: var(--font-primary);
+  font-style: italic;
 }
 
 /* Issues list */

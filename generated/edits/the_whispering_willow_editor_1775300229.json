@@ -1,0 +1,61 @@
+{
+  "title": "The Whispering Willow",
+  "setting": "A magical forest filled with talking animals and enchanted creatures.",
+  "characters": [
+    "Ollie the Owl",
+    "Luna the Moonbeam Fairy"
+  ],
+  "scenes": [
+    {
+      "scene_number": 1,
+      "text": "In the heart of Whisperwood Forest, Ollie the Owl lived alone in his grand tree. Every night, he'd hoot at the moon, longing for adventure. One evening, Luna, a Moonbeam Fairy, floated by, her glow illuminating Ollie's feathers. 'I've heard your wishes, Ollie,' she said, 'but adventures don't come to those who wait. You must seek them out!' With newfound determination, Ollie took flight, not knowing where his journey would take him.",
+      "image_description": "Ollie the Owl taking a deep breath before spreading his wings under the moonlight",
+      "image_path": null
+    },
+    {
+      "scene_number": 2,
+      "text": "Ollie flew deeper into Whisperwood than he'd ever been. He met talking animals, crossed babbling brooks, and even helped a friendly gnome find his lost spectacles! But soon, he found himself lost in a dense thicket. Panic stirred within him when he heard a low growl. Out stepped Grimm, the gruff Wolvesbane Wolf, guarding his territory. 'Who are you?' Grimm demanded. Ollie gulped, 'I-I'm Ollie. I'm looking for adventure.'",
+      "image_description": "Ollie facing Grimm, a large wolf with crossed arms, in a dense thicket",
+      "image_path": null
+    },
+    {
+      "scene_number": 3,
+      "text": "Grimm scoffed, but seeing Ollie's sincerity, he relented. 'Very well,' he said, 'I'll show you adventure.' He led Ollie to an ancient willow tree, its branches whispering secrets in the wind. Grimm revealed it was haunted by the ghost of Old Willow, who'd lost his favorite acorn necklace. Ollie, remembering Luna's words, offered to help find it. With courage newfound, he entered the willow's hollow, feeling a gentle breeze guide him. When he emerged, holding up the glistening acorn necklace, Old Willow appeared, grateful. His spirit set free, Old Willow's whispers turned into cheerful songs, marking the start of many magical adventures for Ollie.",
+      "image_description": "Ollie emerging from the willow tree hollow, grinning widely while holding an acorn necklace",
+      "image_path": null
+    }
+  ],
+  "consistency_report": {
+    "per_scene": {
+      "1": {
+        "scene_number": 1,
+        "word_count": 76,
+        "length_score": 1.0,
+        "has_image": true
+      },
+      "2": {
+        "scene_number": 2,
+        "word_count": 73,
+        "length_score": 1.0,
+        "has_image": true
+      },
+      "3": {
+        "scene_number": 3,
+        "word_count": 110,
+        "length_score": 1.0,
+        "has_image": true
+      }
+    },
+    "overall": {
+      "avg_length_score": 1.0,
+      "image_coverage": 1.0
+    }
+  },
+  "meta": {
+    "edited_at": "2026-04-04T10:57:31.488761Z",
+    "editor_version": "0.6",
+    "prompt_type": "normal",
+    "enhanced_prompt": "A man begins his mysterious journey, not knowing where it will take him."
+  },
+  "finalized": true
+}

@@ -5,6 +5,7 @@ from backend.agents.writer_agent import WriterAgent
 from backend.agents.reviewer_agent import ReviewerAgent
 from backend.agents.editor_agent import EditorAgent
 from backend.agents.image_agent import ImageAgent
+from backend.model_config import DIRECTOR_AGENT_MODEL
 
 
 class DirectorAgent:
@@ -13,7 +14,7 @@ class DirectorAgent:
       PromptAgent -> WriterAgent -> (optional ImageAgent) -> ReviewerAgent -> EditorAgent
     """
 
-    def __init__(self, llm_model: str = "mistral-nemo:12b", writer_max_scenes: int = 3, genre: str = "Fantasy"):
+    def __init__(self, llm_model: str = DIRECTOR_AGENT_MODEL, writer_max_scenes: int = 3, genre: str = "Fantasy"):
         self.prompt_agent = PromptAgent(model=llm_model)
         self.writer = WriterAgent(llm_model=llm_model, max_retries=2, max_scenes=writer_max_scenes, genre=genre)
         self.reviewer = ReviewerAgent()
