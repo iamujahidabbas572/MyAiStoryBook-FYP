@@ -1,0 +1,54 @@
+{
+  "title": "The Unlikely Friendship",
+  "setting": "A magical forest filled with talking animals and sparkling un [2D [K unicorns",
+  "characters": [
+    "Timothy the Talking Tree",
+    "Sparkle the Shy Unicorn"
+  ],
+  "scenes": [
+    {
+      "scene_number": 1,
+      "text": "In the heart of Whisperwood Forest, Timothy the Talking Tree [4D [K Tree stood tall and wise. One day, a shy unicorn named Sparkle wandered by, [3D [K by, her horn glowing softly. 'Greetings, little one,' Timothy rumbled kindl [5D [K kindly. Sparkle bowed her head, too timid to speak. She had always felt dif [3D [K different from other unicorns, and now she was lost in this vast forest. Ti [2D [K Timothy sensed her sadness and offered, 'Would you like a friend to explore [7D [K explore with?'",
+      "image_description": "Timothy's branches gently swaying as he speaks  [K softly to Sparkle",
+      "image_path": null
+    },
+    {
+      "scene_number": 2,
+      "text": "Sparkle hesitantly agreed, and together they set off. Along  [K the way, they met a mischievous firefly named Flicker who challenged them t [1D [K to a race through the Glowing Grove. They laughed as they dashed past lumin [5D [K luminescent flowers, with Sparkle's horn lighting their path. Later, they c [1D [K crossed the Crystal Creek, where Timothy shared stories about the forest's  [K history while Sparkle painted beautiful patterns in the water with her horn [4D [K horn.",
+      "image_description": "Timothy, Sparkle, and Flicker laughing during t [1D [K their race through the Glowing Grove",
+      "image_path": null
+    },
+    {
+      "scene_number": 3,
+      "text": "As they reached Timothy's home by the Moonlit Meadow, a dark [4D [K dark storm cloud rolled in. Lightning struck Sparkle's horn, extinguishing  [K its light. She felt lost again, and this time, Timothy couldn't comfort her [3D [K her. 'I'm not special anymore,' she whispered. But Timothy had an idea. He  [K called upon his friends, who gathered around Sparkle, sharing stories of th [2D [K their own unique talents. They reminded her that everyone shines in their o [1D [K own way. Just then, the sun broke through the clouds, casting a warm glow o [1D [K on Sparkle's horn, which began to shine once more.",
+      "image_description": "Sparkle surrounded by Timothy's friends as she  [K begins to shine again",
+      "image_path": null
+    }
+  ],
+  "consistency_report": {
+    "per_scene": {
+      "1": {
+        "scene_number": 1,
+        "word_count": 90,
+        "length_score": 1.0,
+        "has_image": true
+      },
+      "2": {
+        "scene_number": 2,
+        "word_count": 83,
+        "length_score": 1.0,
+        "has_image": true
+      },
+      "3": {
+        "scene_number": 3,
+        "word_count": 113,
+        "length_score": 1.0,
+        "has_image": true
+      }
+    },
+    "overall": {
+      "avg_length_score": 1.0,
+      "image_coverage": 1.0
+    }
+  }
+}

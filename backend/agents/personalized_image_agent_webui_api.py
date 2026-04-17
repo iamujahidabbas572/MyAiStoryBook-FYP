@@ -20,6 +20,7 @@ from PIL import Image
 from pathlib import Path
 from typing import Optional, Tuple
 from backend.utils.ollama_manager import OllamaManager
+from backend.utils.text_sanitizer import strip_ansi
 from backend.model_config import WEBUI_URL, CHARACTER_COUNT_JUDGE_MODEL, IMAGE_PROMPT_CONDENSER_MODEL, LORA_NAME
 
 # InsightFace for gender detection
@@ -531,7 +532,7 @@ Character count:"""
                 timeout=10,
             )
             if proc.returncode == 0:
-                output = proc.stdout.decode("utf-8").strip()
+                output = strip_ansi(proc.stdout.decode("utf-8")).strip()
                 # Extract first digit found
                 import re as regex
                 digit_match = regex.search(r'\d+', output)
@@ -1051,7 +1052,7 @@ Short visual prompt:"""
                 timeout=15,  # Quick timeout — this should be fast
             )
             if proc.returncode == 0:
-                condensed = proc.stdout.decode("utf-8").strip()
+                condensed = strip_ansi(proc.stdout.decode("utf-8")).strip()
                 # Clean up any markdown or quotes the LLM might add
                 condensed = condensed.strip('"\'`')
                 condensed = condensed.replace("```", "").strip()

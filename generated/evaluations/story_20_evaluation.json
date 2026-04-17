@@ -1,0 +1,30 @@
+{
+  "story_id": 20,
+  "timestamp": "2026-04-17T11:16:49.191841",
+  "mode": "simple",
+  "num_scenes": 3,
+  "overall_score": 85,
+  "metrics": {
+    "image_text_alignment": {
+      "score": 79,
+      "label": "Good"
+    },
+    "visual_consistency": {
+      "score": 80,
+      "label": "Great"
+    },
+    "text_coherence": {
+      "score": 89,
+      "label": "Great"
+    },
+    "readability": {
+      "score": 78,
+      "label": "Good"
+    },
+    "story_structure": {
+      "score": 100,
+      "label": "Excellent"
+    }
+  },
+  "evaluation_time_seconds": 17.59
+}

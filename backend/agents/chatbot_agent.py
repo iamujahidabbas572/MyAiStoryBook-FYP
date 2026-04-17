@@ -1,6 +1,8 @@
 # backend/agents/chatbot_agent.py
 import json
 import subprocess
+
+from backend.utils.text_sanitizer import strip_ansi
 from typing import Dict, List, Tuple
 
 from backend.model_config import CHATBOT_AGENT_MODEL
@@ -44,7 +46,7 @@ class ChatbotAgent:
                 capture_output=True,
                 check=False,
             )
-            return proc.stdout.decode("utf-8").strip()
+            return strip_ansi(proc.stdout.decode("utf-8")).strip()
         except Exception as e:
             print(f"[ChatbotAgent] Error calling Ollama: {e}")
             return "I'm having trouble responding right now. Can you try again?"

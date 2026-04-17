@@ -2,6 +2,8 @@ import re
 import json
 import subprocess
 
+from backend.utils.text_sanitizer import strip_ansi
+
 from backend.model_config import PROMPT_AGENT_MODEL
 
 class PromptAgent:
@@ -20,10 +22,49 @@ class PromptAgent:
             if result.returncode != 0:
                 err = result.stderr.decode("utf-8").strip()
                 raise RuntimeError(f"Ollama failed with error: {err}")
-            return result.stdout.decode("utf-8").strip()
+            return strip_ansi(result.stdout.decode("utf-8")).strip()
         except subprocess.TimeoutExpired:
             print("[PromptAgent] ⚠️ Ollama timed out after 30 seconds. Falling back to normal.")
             return '{"type": "normal", "enhanced": ""}'
+
+    @staticmethod
+    def _sanitize_json(raw: str) -> str:
+        """
+        Replace bare control characters (0x00-0x1F) that Ollama injects into
+        JSON string values — those are illegal in JSON.
+        Walks char-by-char tracking string context; only replaces control
+        characters found *inside* a string literal.
+        """
+        # Strip markdown fences if present
+        raw = raw.strip()
+        raw = re.sub(r'^```[a-zA-Z]*\s*', '', raw)
+        raw = re.sub(r'```\s*$', '', raw)
+        raw = raw.strip()
+
+        result = []
+        in_string = False
+        escape_next = False
+
+        for ch in raw:
+            if escape_next:
+                result.append(ch)
+                escape_next = False
+                continue
+            if ch == '\\' and in_string:
+                result.append(ch)
+                escape_next = True
+                continue
+            if ch == '"':
+                in_string = not in_string
+                result.append(ch)
+                continue
+            # Replace ANY bare control character inside string literals
+            if in_string and ord(ch) < 0x20:
+                result.append(' ')
+                continue
+            result.append(ch)
+
+        return ''.join(result)
 
     def process_prompt(self, user_prompt: str):
         """Analyze and enhance user prompt intelligently."""
@@ -112,7 +153,8 @@ Respond ONLY with valid JSON.
         # 🧠 Step 2 & 3 — Query Ollama and parse JSON safely
         try:
             raw_response = self._ask_ollama(ollama_prompt)
-            result = json.loads(raw_response)
+            raw_response = self._sanitize_json(raw_response)
+            result = json.loads(raw_response, strict=False)
             prompt_type = result.get("type", "normal").lower()
             enhanced_prompt = result.get("enhanced", "").strip()
 

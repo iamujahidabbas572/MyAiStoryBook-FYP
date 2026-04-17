@@ -1,5 +1,7 @@
 import json
 import subprocess
+
+from backend.utils.text_sanitizer import strip_ansi
 from typing import Dict, Any, Tuple, Optional
 
 from backend.models.story_schema import Story
@@ -39,9 +41,61 @@ class WriterAgent:
             if proc.returncode != 0:
                 err = proc.stderr.decode("utf-8").strip()
                 raise RuntimeError(f"Ollama failed with error ({proc.returncode}): {err}")
-            return proc.stdout.decode("utf-8").strip()
+            return strip_ansi(proc.stdout.decode("utf-8")).strip()
         except subprocess.TimeoutExpired:
             raise RuntimeError("Ollama process timed out after 120 seconds")
+
+    @staticmethod
+    def _sanitize_json(raw: str) -> str:
+        """
+        Fix bare control characters that Ollama word-wraps into JSON
+        string values.  Control characters (0x00-0x1F) are illegal inside
+        JSON strings and cause json.loads() to raise
+        'Invalid control character'.
+
+        Strategy: walk the raw text character-by-character, tracking whether
+        we are currently inside a JSON string literal.  Any control character
+        found *inside* a string is replaced with a space.  \n/\r *outside* a
+        string (real JSON structural whitespace) are left untouched.
+        """
+        import re
+
+        # First strip any markdown code fences the model might have added
+        raw = raw.strip()
+        # Strip ```json ... ``` or ``` ... ```
+        raw = re.sub(r'^```[a-zA-Z]*\s*', '', raw)
+        raw = re.sub(r'```\s*$', '', raw)
+        raw = raw.strip()
+
+        result = []
+        in_string = False
+        escape_next = False
+
+        for ch in raw:
+            if escape_next:
+                result.append(ch)
+                escape_next = False
+                continue
+
+            if ch == '\\' and in_string:
+                result.append(ch)
+                escape_next = True
+                continue
+
+            if ch == '"':
+                in_string = not in_string
+                result.append(ch)
+                continue
+
+            # Replace ANY bare control character inside string literals
+            # (\x00-\x1F includes \t, \n, \r, form-feed, backspace, etc.)
+            if in_string and ord(ch) < 0x20:
+                result.append(' ')
+                continue
+
+            result.append(ch)
+
+        return ''.join(result)
 
     def _build_system_prompt(self, max_scenes: int, genre: str) -> str:
         # Define story structure based on page count (Optimized for 3-4 pages)
@@ -103,17 +157,11 @@ Rules:
                 raw = self._ask_ollama(full_prompt)
                 last_raw = raw
 
-                # Remove accidental markdown
-                if raw.startswith("```"):
-                    parts = raw.split("```")
-                    for p in parts:
-                        if p.strip().startswith("{"):
-                            raw = p.strip()
-                            break
-                    else:
-                        raw = raw.replace("```", "")
+                # Sanitize bare newlines inside string values and strip
+                # markdown fences before parsing
+                raw = self._sanitize_json(raw)
 
-                story_dict = json.loads(raw)
+                story_dict = json.loads(raw, strict=False)
 
                 # Truncate excessive scenes if needed
                 if self.max_scenes and "scenes" in story_dict:
