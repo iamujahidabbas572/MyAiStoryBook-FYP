@@ -295,28 +295,30 @@
 
 .page.text-page {
   border-radius: 0 var(--radius-lg) var(--radius-lg) 0;
-  padding: 38px 42px 68px 50px;
+  padding: 38px 42px 24px 50px;
   color: #3C3C3C;
   border-left: 1px solid rgba(0, 0, 0, 0.05);
   font-family: var(--font-secondary);
   font-size: 1.15rem;
   line-height: 2.1;
-  overflow-y: auto; /* Allow long stories to scroll */
+  display: flex;
+  flex-direction: column;
+  overflow: hidden; /* Container doesn't scroll — only text-content does */
 }
 
-/* Custom Scrollbar for Text Page */
-.page.text-page::-webkit-scrollbar {
+/* Custom Scrollbar for Text Content */
+.text-content::-webkit-scrollbar {
   width: 6px;
 }
-.page.text-page::-webkit-scrollbar-track {
+.text-content::-webkit-scrollbar-track {
   background: transparent;
   margin: 20px 0; /* Add padding from top/bottom borders */
 }
-.page.text-page::-webkit-scrollbar-thumb {
+.text-content::-webkit-scrollbar-thumb {
   background: rgba(139, 115, 85, 0.3);
   border-radius: 10px;
 }
-.page.text-page::-webkit-scrollbar-thumb:hover {
+.text-content::-webkit-scrollbar-thumb:hover {
   background: rgba(139, 115, 85, 0.5);
 }
 
@@ -324,8 +326,8 @@
 .text-content {
   position: relative;
   z-index: 2;
-  height: auto;
-  /* Changed from 100% to fit content */
+  flex: 1;
+  overflow-y: auto; /* Scrollable text area */
   display: flex;
   flex-direction: column;
 }
@@ -580,11 +582,10 @@
 
 /* ========== PAGE INDICATOR - BOTTOM CENTER ========== */
 .page-indicator {
-  position: absolute;
-  bottom: 30px;
-  /* Precise distance from bottom edge */
-  left: 50%;
-  transform: translateX(-50%);
+  flex-shrink: 0; /* Never collapse */
+  text-align: center;
+  margin-top: 12px;
+  padding: 6px 18px;
   font-size: 0.85rem;
   font-weight: 600;
   color: #8B7355;
@@ -594,10 +595,11 @@
   z-index: 20;
   background: rgba(43, 30, 22, 0.05);
   /* Very subtle bubble */
-  padding: 6px 18px;
   border-radius: 20px;
   border: 1px solid rgba(139, 115, 85, 0.1);
   letter-spacing: 0.5px;
+  width: fit-content;
+  align-self: center;
 }
 
 /* ========== NAVIGATION ARROWS ========== */

@@ -129,6 +129,26 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+@app.middleware("http")
+async def ensure_ollama_running_middleware(request: Request, call_next):
+    """Universal logic: Auto-wake Ollama if it is turned off when an LLM endpoint is called."""
+    # Endpoints that require the LLM to be running
+    llm_endpoints = ["/api/generate", "/api/chat", "/api/workshop/", "/api/stories/", "/api/check-face"]
+    
+    path = request.url.path
+    if any(path.startswith(ep) for ep in llm_endpoints):
+        try:
+            from backend.utils.ollama_manager import OllamaManager
+            if not OllamaManager.is_ollama_running():
+                print(f"🔄 Universal Auto-Wake: Turning on Ollama for {path}...")
+                OllamaManager.resume_ollama()
+        except Exception as e:
+            print(f"⚠️ Failed to auto-wake Ollama: {e}")
+            
+    response = await call_next(request)
+    return response
+
+
 # Generated directories
 BASE_DIR = os.path.dirname(__file__)
 GENERATED_DIR = os.path.join(BASE_DIR, "..", "generated")
@@ -226,6 +246,17 @@ async def api_check_face(request: Request):
     try:
         checker = PersonalizedImageAgent()
         result = checker.check_face_in_image(photo)
+        
+        # Free memory immediately after check!
+        if hasattr(checker, 'cleanup'):
+            try:
+                checker.cleanup()
+            except Exception:
+                pass
+        del checker
+        import gc
+        gc.collect()
+        
         return result
     except Exception as e:
         print(f"⚠️ /api/check-face error: {e}")
@@ -248,6 +279,7 @@ async def api_generate(
     generate_images = body.get("generate_images", True)
     use_personalized = body.get("use_personalized_images", False)
     user_photo_data = body.get("user_photo")  # Base64 encoded image
+    extract_visual_features = body.get("extract_visual_features", False)  # Dynamic Vision AI toggle
     use_first_frame_as_reference = body.get("use_first_frame_as_reference", False)  # "Continue Anyway" fallback
     mode = body.get("mode", "simple")  # 'simple' or 'personalized'
     genre = body.get("genre", "Fantasy")  # Story genre
@@ -270,20 +302,29 @@ async def api_generate(
             detail="Please login to generate images. Guest users can only create text stories."
         )
 
-    # --- Memory Clearance: Auto-clear VRAM before text generation ---
+    # --- Memory Clearance: Auto-clear VRAM & RAM before text generation ---
     print("🧹 Preparing memory for text generation...")
     try:
         import requests
-        # Attempt to unload WebUI checkpoints from VRAM to make room for Ollama
+        # Attempt to aggressively unload WebUI checkpoints from VRAM AND RAM
         for port in [7860, 7861]:
             try:
-                # Force ControlNet to dump its cached models from VRAM
-                requests.post(f"http://127.0.0.1:{port}/sdapi/v1/options", json={"control_net_model_cache_size": 0}, timeout=2)
+                # Force WebUI to dump cached checkpoints from System RAM (not just VRAM)
+                # and dump ControlNet from VRAM
+                requests.post(
+                    f"http://127.0.0.1:{port}/sdapi/v1/options", 
+                    json={
+                        "control_net_model_cache_size": 0,
+                        "sd_checkpoint_cache": 0
+                    }, 
+                    timeout=10
+                )
                 
-                # Unload base checkpoints
-                requests.post(f"http://127.0.0.1:{port}/sdapi/v1/unload-checkpoint", timeout=2)
-                print(f"🧹 Successfully requested WebUI (port {port}) to dump base models and ControlNet cache from VRAM")
-            except:
+                # Unload active base checkpoint
+                requests.post(f"http://127.0.0.1:{port}/sdapi/v1/unload-checkpoint", timeout=10)
+                print(f"🧹 Successfully requested WebUI (port {port}) to dump all models from VRAM and RAM")
+            except Exception as e:
+                print(f"⚠️ WebUI flush timed out/failed on port {port}: {e}")
                 pass
     except Exception as e:
         print(f"⚠️ Could not unload WebUI models: {e}")
@@ -374,15 +415,18 @@ Rules:
 Description: {full_description_with_style}
 
 Short visual prompt:"""
-                proc = subprocess.run(
-                    ["ollama", "run", IMAGE_PROMPT_CONDENSER_MODEL],
-                    input=condense_request.encode("utf-8"),
-                    capture_output=True,
-                    check=False,
-                    timeout=15,
+                import requests as ollama_req
+                api_response = ollama_req.post(
+                    "http://localhost:11434/api/generate",
+                    json={
+                        "model": IMAGE_PROMPT_CONDENSER_MODEL,
+                        "prompt": condense_request,
+                        "stream": False,
+                    },
+                    timeout=30,
                 )
-                if proc.returncode == 0:
-                    condensed = proc.stdout.decode("utf-8").strip()
+                if api_response.status_code == 200:
+                    condensed = api_response.json().get("response", "").strip()
                     condensed = condensed.strip('"\'`').replace("```", "").strip()
                     condensed = condensed.split('\n')[0].strip()
                     if len(condensed) >= 5:
@@ -443,8 +487,9 @@ Short visual prompt:"""
                         user_photo = PILImage.open(io.BytesIO(photo_bytes)).convert("RGB")
 
                         # Initialize PersonalizedImageAgent
+                        from backend.model_config import ENABLE_VISION_FEATURES
                         image_agent = PersonalizedImageAgent()
-                        image_agent.set_user_photo(user_photo)
+                        image_agent.set_user_photo(user_photo, use_vision=ENABLE_VISION_FEATURES)
                         # Inject pre-computed character counts so we avoid hitting paused Ollama
                         image_agent.scene_analysis_cache = global_scene_analysis_cache
 
@@ -620,16 +665,26 @@ Short visual prompt:"""
 
             
             finally:
-                # Unload WebUI models from VRAM to free GPU memory
+                # Unload WebUI models from VRAM AND RAM to free GPU and System memory
                 try:
                     import requests as req
                     for port in [7860, 7861]:
                         try:
-                            req.post(f"http://127.0.0.1:{port}/sdapi/v1/options", json={"control_net_model_cache_size": 0}, timeout=5)
-                            req.post(f"http://127.0.0.1:{port}/sdapi/v1/unload-checkpoint", timeout=5)
-                        except Exception:
+                            # Force WebUI to dump cached checkpoints from System RAM and VRAM
+                            req.post(
+                                f"http://127.0.0.1:{port}/sdapi/v1/options", 
+                                json={
+                                    "control_net_model_cache_size": 0,
+                                    "sd_checkpoint_cache": 0
+                                }, 
+                                timeout=10
+                            )
+                            req.post(f"http://127.0.0.1:{port}/sdapi/v1/unload-checkpoint", timeout=10)
+                        except Exception as e:
+                            print(f"⚠️ WebUI flush timed out/failed on port {port}: {e}")
                             pass
-                    print("🧹 WebUI base models AND ControlNet cache fully unloaded from VRAM")
+                    print("🧹 WebUI base models AND ControlNet cache fully unloaded from VRAM and System RAM")
+
                 except Exception:
                     pass
                 

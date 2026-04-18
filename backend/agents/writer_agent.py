@@ -1,4 +1,5 @@
 import json
+import requests
 import subprocess
 from typing import Dict, Any, Tuple, Optional
 
@@ -27,28 +28,35 @@ class WriterAgent:
         self.genre = genre
 
     def _ask_ollama(self, prompt: str) -> str:
-        """Run `ollama run <model>` and return stdout as text."""
+        """Call Ollama HTTP API for clean text output (no terminal artifacts)."""
         try:
-            proc = subprocess.run(
-                ["ollama", "run", self.llm_model],
-                input=prompt.encode("utf-8"),
-                capture_output=True,
-                check=False,
-                timeout=120,  # CRITICAL: Prevent infinite hangs (story takes longer than prompts)
+            response = requests.post(
+                "http://localhost:11434/api/generate",
+                json={
+                    "model": self.llm_model,
+                    "prompt": prompt,
+                    "stream": False,
+                },
+                timeout=300,  # Model may be in CPU/GPU split mode (slow hybrid inference)
             )
-            if proc.returncode != 0:
-                err = proc.stderr.decode("utf-8").strip()
-                raise RuntimeError(f"Ollama failed with error ({proc.returncode}): {err}")
-            return proc.stdout.decode("utf-8").strip()
-        except subprocess.TimeoutExpired:
-            raise RuntimeError("Ollama process timed out after 120 seconds")
+            response.raise_for_status()
+            result = response.json()
+            return result.get("response", "").strip()
+        except requests.exceptions.Timeout:
+            raise RuntimeError("Ollama API timed out after 300 seconds")
+        except requests.exceptions.RequestException as e:
+            raise RuntimeError(f"Ollama API request failed: {e}")
+
 
     def _build_system_prompt(self, max_scenes: int, genre: str) -> str:
-        # Define story structure based on page count (Optimized for 3-4 pages)
-        if max_scenes == 3:
-            structure = "Scene 1: Beginning (introduction), Scene 2: Climax (main conflict/action), Scene 3: Ending (resolution)"
-        else:  # Default to 4 pages (or fallback)
-            structure = "Scene 1: Beginning (introduction), Scene 2: Rising Action, Scene 3: Climax (peak conflict), Scene 4: Ending (resolution)"
+        # Define story structure based on page count
+        structure_map = {
+            3: "Scene 1: Beginning (introduction), Scene 2: Climax (main conflict/action), Scene 3: Ending (resolution)",
+            4: "Scene 1: Beginning (introduction), Scene 2: Rising Action, Scene 3: Climax (peak conflict), Scene 4: Ending (resolution)",
+            5: "Scene 1: Beginning (introduction), Scene 2: Rising Action, Scene 3: Climax (peak conflict), Scene 4: Falling Action, Scene 5: Ending (resolution)",
+            6: "Scene 1: Beginning (introduction), Scene 2: Rising Action, Scene 3: First Obstacle, Scene 4: Climax (peak conflict), Scene 5: Falling Action, Scene 6: Ending (resolution)",
+        }
+        structure = structure_map.get(max_scenes, structure_map[4])  # fallback to 4-scene
         
         return f"""
 You are a professional children's story writer and illustrator prompt designer.
@@ -103,17 +111,29 @@ Rules:
                 raw = self._ask_ollama(full_prompt)
                 last_raw = raw
 
-                # Remove accidental markdown
-                if raw.startswith("```"):
+                # Remove accidental markdown fences (handles ```json, ```JSON, preamble text, etc.)
+                # First: if there's a JSON block anywhere, extract it
+                if "```" in raw:
                     parts = raw.split("```")
                     for p in parts:
-                        if p.strip().startswith("{"):
-                            raw = p.strip()
+                        stripped = p.strip()
+                        # Skip the language tag (e.g. "json") that may prefix the block
+                        if stripped.lower().startswith("json"):
+                            stripped = stripped[4:].strip()
+                        if stripped.startswith("{"):
+                            raw = stripped
                             break
                     else:
                         raw = raw.replace("```", "")
+                # If no fences but there's preamble text before the JSON object
+                elif not raw.startswith("{"):
+                    brace_idx = raw.find("{")
+                    if brace_idx != -1:
+                        raw = raw[brace_idx:]
 
-                story_dict = json.loads(raw)
+                # Parse JSON with strict=False to allow control characters
+                # (LLMs word-wrap output at ~76 chars, inserting literal \n inside strings)
+                story_dict = json.loads(raw, strict=False)
 
                 # Truncate excessive scenes if needed
                 if self.max_scenes and "scenes" in story_dict:
@@ -132,11 +152,12 @@ Rules:
                 return story_dict, f"Story generated ✅ ({len(story_dict.get('scenes', []))} scenes)"
 
             except Exception as e:
+                print(f"[WriterAgent] ⚠️ Attempt {attempt}/{self.max_retries} failed: {e}")
                 if attempt >= self.max_retries:
                     raise ValueError(
                         f"WriterAgent failed after {self.max_retries} attempts. "
                         f"Last raw output:\n{last_raw}\n\nError: {e}"
                     )
-                # Retry if first attempt fails
+                print(f"[WriterAgent] 🔄 Retrying...")
 
         return {}, "Failed to generate story"

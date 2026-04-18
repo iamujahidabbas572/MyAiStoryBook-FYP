@@ -105,7 +105,8 @@ class OllamaManager:
                     print(f"[OllamaManager] ⚠️ Could not clear GPU cache: {e}")
                 
                 # Ollama will auto-start on next request
-                # We start it in background
+                # We start it in background — let Ollama auto-detect available VRAM
+                # and split CPU/GPU as needed (the model is ~8.9GB, may not fit fully on GPU)
                 subprocess.Popen(
                     ["ollama", "serve"], 
                     stdout=subprocess.DEVNULL, 

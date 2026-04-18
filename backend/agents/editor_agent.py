@@ -255,11 +255,7 @@ def _draw_cover_page(c, story_data, images_dir):
     # ── Right half: title ─────────────────────────────────────────
     mid_y = PAGE_Y + PAGE_H_INNER / 2
     pad = 40
-    c.setStrokeColor(C_GOLD_LGT)
-    c.setLineWidth(1)
-    c.line(RIGHT_PAGE_X + pad, mid_y + 40, RIGHT_PAGE_X + PAGE_W_INNER - pad, mid_y + 40)
-    c.line(RIGHT_PAGE_X + pad, mid_y - 60, RIGHT_PAGE_X + PAGE_W_INNER - pad, mid_y - 60)
-
+    
     title = story_data.get("title", "Untitled Story")
     cx = RIGHT_PAGE_X + PAGE_W_INNER / 2
     font_size = 30 if len(title) < 24 else 24 if len(title) < 40 else 20
@@ -276,15 +272,35 @@ def _draw_cover_page(c, story_data, images_dir):
             if cur: lines_out.append(cur)
             cur = w
     if cur: lines_out.append(cur)
+    
     lh = font_size * 1.4
-    ty = mid_y + 10 + (len(lines_out) * lh) / 2
+    
+    # Calculate exactly where the text block starts and ends
+    # ty is the baseline of the first line
+    ty_start = mid_y + 10 + (len(lines_out) * lh) / 2
+    
+    # Draw decorative lines dynamically above and below the text block
+    c.setStrokeColor(C_GOLD_LGT)
+    c.setLineWidth(1)
+    
+    # Top line (15pt above the cap height of the first line)
+    top_line_y = ty_start + (font_size * 0.8) + 15
+    c.line(RIGHT_PAGE_X + pad, top_line_y, RIGHT_PAGE_X + PAGE_W_INNER - pad, top_line_y)
+    
+    # Bottom line (25pt below the baseline of the last line)
+    bottom_line_y = ty_start - ((len(lines_out) - 1) * lh) - 25
+    c.line(RIGHT_PAGE_X + pad, bottom_line_y, RIGHT_PAGE_X + PAGE_W_INNER - pad, bottom_line_y)
+
+    # Draw the text
+    ty = ty_start
     for ln in lines_out:
         c.drawCentredString(cx, ty, ln)
         ty -= lh
 
+    # Author text positioned dynamically below the bottom line
     c.setFont(BODY_FONT_ITALIC, 12)
     c.setFillColor(colors.HexColor("#FFFFFFAA"))
-    c.drawCentredString(cx, mid_y - 80, "Authored by Magic & MyAIStorybook")
+    c.drawCentredString(cx, bottom_line_y - 20, "Authored by Magic & MyAIStorybook")
 
     _draw_pill(c, "Cover Page", RIGHT_PAGE_X + PAGE_W_INNER / 2, PAGE_Y + 50)
 
@@ -357,23 +373,33 @@ def _draw_scene_page(c, scene, scene_index, total_scenes, images_dir):
     c.setLineWidth(1)
     c.line(margin_line_x, PAGE_Y + 50, margin_line_x, PAGE_Y + PAGE_H_INNER - 40)
 
-    # Calculate layout of text
+    # Calculate layout of text with auto-scaling to prevent overflow
     text_content = scene.get("text", "")
     words = text_content.split()
-    wrapped = []
-    cur = ""
-    first_line = True
-    for word in words:
-        test = (cur + " " + word).strip() if cur else ("       " + word if first_line else word)
-        if c.stringWidth(test, BODY_FONT, font_size) <= content_w:
-            cur = test
-        else:
-            if cur:
-                wrapped.append(cur)
-                first_line = False
-            cur = word
-    if cur:
-        wrapped.append(cur)
+    
+    # Try progressively smaller font sizes until text fits in the content area
+    for font_size in [14, 13, 12, 11, 10]:
+        leading = int(font_size * 2.3)  # Proportional leading
+        
+        wrapped = []
+        cur = ""
+        first_line = True
+        for word in words:
+            test = (cur + " " + word).strip() if cur else ("       " + word if first_line else word)
+            if c.stringWidth(test, BODY_FONT, font_size) <= content_w:
+                cur = test
+            else:
+                if cur:
+                    wrapped.append(cur)
+                    first_line = False
+                cur = word
+        if cur:
+            wrapped.append(cur)
+        
+        # Check if text fits within available content height
+        total_text_height = len(wrapped) * leading
+        if total_text_height <= content_h or font_size == 10:
+            break  # Fits, or we've hit minimum font size
 
     # Draw lines and text aligned exactly on the lines
     y_pos = PAGE_Y + PAGE_H_INNER - TEXT_PAD_TOP
@@ -386,6 +412,10 @@ def _draw_scene_page(c, scene, scene_index, total_scenes, images_dir):
     c.setFillColor(C_TEXT)
 
     for i in range(num_rulings):
+        # Stop drawing if we've gone below the content area
+        if y_pos - 6 < PAGE_Y + TEXT_PAD_BOT - 20:
+            break
+            
         # Draw ruling line
         c.setStrokeColor(C_NOTE_LINE)
         c.setLineWidth(0.5)

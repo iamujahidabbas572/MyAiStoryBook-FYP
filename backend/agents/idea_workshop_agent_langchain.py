@@ -477,7 +477,7 @@ Respond with VALID JSON only.
                 json_end = llm_response.rfind('}')
                 if json_start != -1 and json_end != -1:
                     json_str = llm_response[json_start:json_end+1]
-                    action_data = json.loads(json_str)
+                    action_data = json.loads(json_str, strict=False)
                 else:
                      # Fallback: if no JSON, treat as direct response but might be broken
                      print("No JSON found, raw response")

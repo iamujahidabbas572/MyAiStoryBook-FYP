@@ -20,7 +20,7 @@ export const Chatbot: React.FC<ChatbotProps> = ({ storyId, storyData }) => {
     const [messages, setMessages] = useState<Message[]>([]);
     const [userInput, setUserInput] = useState('');
     const [isLoading, setIsLoading] = useState(false);
-    const messagesEndRef = useRef<HTMLDivElement>(null);
+    const messagesContainerRef = useRef<HTMLDivElement>(null);
 
     // Speech-to-text hook
     const {
@@ -44,9 +44,11 @@ export const Chatbot: React.FC<ChatbotProps> = ({ storyId, storyData }) => {
 
     const characters = storyData?.characters || [];
 
-    // Scroll to bottom when new messages appear
+    // Safely scroll ONLY the chat container, not the whole page window
     useEffect(() => {
-        messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+        if (messagesContainerRef.current) {
+            messagesContainerRef.current.scrollTop = messagesContainerRef.current.scrollHeight;
+        }
     }, [messages]);
 
     const handleCharacterSelect = (character: string) => {
@@ -146,7 +148,7 @@ export const Chatbot: React.FC<ChatbotProps> = ({ storyId, storyData }) => {
                         </button>
                     </div>
 
-                    <div className={styles.messagesContainer}>
+                    <div className={styles.messagesContainer} ref={messagesContainerRef}>
                         {messages.length === 0 && (
                             <p className={styles.welcomeMessage}>
                                 👋 Hi! I'm {selectedCharacter}. Ask me anything about our adventure!
@@ -171,7 +173,6 @@ export const Chatbot: React.FC<ChatbotProps> = ({ storyId, storyData }) => {
                                 </div>
                             </div>
                         )}
-                        <div ref={messagesEndRef} />
                     </div>
 
                     <div className={styles.inputContainer}>

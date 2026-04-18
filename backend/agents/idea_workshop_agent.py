@@ -555,7 +555,7 @@ Thought:"""
                     if json_end != -1:
                         json_str = input_section[json_start:json_end+1]
                         try:
-                            action_input = json.loads(json_str)
+                            action_input = json.loads(json_str, strict=False)
                         except json.JSONDecodeError:
                             print(f"[IdeaWorkshopAgent] JSON parse error: {json_str}")
                             action_input = {}
@@ -765,7 +765,7 @@ Brief summary:"""
             end = response.rfind('}') + 1
             if start != -1 and end != -1:
                 json_str = response[start:end]
-                aligned_requirements = json.loads(json_str)
+                aligned_requirements = json.loads(json_str, strict=False)
                 
                 # Update our requirements with the aligned ones
                 changes = []

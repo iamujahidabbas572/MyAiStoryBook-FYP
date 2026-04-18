@@ -20,7 +20,7 @@ from PIL import Image
 from pathlib import Path
 from typing import Optional, Tuple
 from backend.utils.ollama_manager import OllamaManager
-from backend.model_config import WEBUI_URL, CHARACTER_COUNT_JUDGE_MODEL, IMAGE_PROMPT_CONDENSER_MODEL, LORA_NAME
+from backend.model_config import WEBUI_URL, CHARACTER_COUNT_JUDGE_MODEL, IMAGE_PROMPT_CONDENSER_MODEL, LORA_NAME, VISION_AGENT_MODEL
 
 # InsightFace for gender detection
 try:
@@ -102,6 +102,9 @@ class PersonalizedImageAgentWebUIAPI:
         self.main_character = ""
         self.all_characters = []
         
+        # Vision-extracted features (hair, skin tone, glasses)
+        self.user_features = ""
+        
         # Check if ADetailer is available
         self.adetailer_available = self._check_adetailer()
         
@@ -141,7 +144,7 @@ class PersonalizedImageAgentWebUIAPI:
                 self._face_app = None
         return self._face_app
     
-    def set_user_photo(self, photo_path_or_image):
+    def set_user_photo(self, photo_path_or_image, use_vision=False):
         """Set user's reference photo and detect gender"""
         if isinstance(photo_path_or_image, str):
             if not os.path.exists(photo_path_or_image):
@@ -156,6 +159,12 @@ class PersonalizedImageAgentWebUIAPI:
         
         # Auto-detect gender from the photo
         self.detected_gender = self._detect_gender_from_photo()
+        
+        # Extract visual features (hair, skin, glasses) via Vision Model
+        if use_vision:
+            self._extract_visual_features()
+        else:
+            self.user_features = ""
         
         # Pre-crop the face to help WebUI's preprocessor
         self._crop_user_face()
@@ -259,6 +268,46 @@ class PersonalizedImageAgentWebUIAPI:
             print(f"[WebUI API] ⚠️ set_first_frame_reference failed: {e}")
             return False
 
+    def _extract_visual_features(self):
+        """
+        Use Ollama's vision model to extract hair style, hair color, skin tone, 
+        and glasses from the user's photo. This guarantees these features are 
+        present since FaceID ignores them.
+        """
+        if self.user_photo is None:
+            return
+            
+        print(f"[WebUI API] 👁️ Extracting visual features using {VISION_AGENT_MODEL}...")
+        try:
+            import requests as req
+            photo_b64 = self._image_to_base64(self.user_photo.resize((512, 512), Image.LANCZOS))
+            
+            vision_prompt = "Describe this person's hair color, hair length/style, skin tone, and if they are wearing glasses. Keep it strictly under 10 words. Example: short curly brown hair, dark skin tone, wearing glasses"
+            
+            response = req.post(
+                "http://localhost:11434/api/generate",
+                json={
+                    "model": VISION_AGENT_MODEL,
+                    "prompt": vision_prompt,
+                    "images": [photo_b64],
+                    "stream": False,
+                },
+                timeout=45
+            )
+            
+            if response.status_code == 200:
+                features = response.json().get("response", "").strip()
+                features = features.replace("\n", " ").strip('"\'.')
+                if features:
+                    self.user_features = features
+                    print(f"[WebUI API] ✅ Extracted Features: '{self.user_features}'")
+                else:
+                    print("[WebUI API] ⚠️ Vision model returned empty features")
+            else:
+                print(f"[WebUI API] ⚠️ Vision extraction failed with status {response.status_code}")
+                
+        except Exception as e:
+            print(f"[WebUI API] ⚠️ Failed to extract visual features: {e}. Are you sure {VISION_AGENT_MODEL} is pulled in Ollama?")
 
     def _crop_user_face(self):
         """
@@ -585,6 +634,11 @@ Character count:"""
         if self._face_app is not None:
             del self._face_app
             self._face_app = None
+            
+        if getattr(self, '_vit_gender_pipe', None) is not None:
+            del self._vit_gender_pipe
+            self._vit_gender_pipe = None
+            self._vit_available = None
         
         if self.user_photo is not None:
             del self.user_photo
@@ -830,10 +884,10 @@ Character count:"""
         # ADetailer hand fixing is skipped here because it was already done in Pass 1!
         
         # Inpainting prompt reflects the actual user's gender for correct style bias
-        # Inpainting prompt reflects user gender + glasses (force enabled as user has them)
-        gender_label = "man with stubble" if self.detected_gender == "male" else "woman"
-        # Since user wears glasses, we keep this in the inpaint prompt for high resemblance
-        prompt = f"{gender_label} wearing glasses, portrait, <lora:{self.lora_name}:1>"
+        # Inpainting prompt reflects user gender + extracted vision features
+        gender_label = "man" if self.detected_gender == "male" else "woman"
+        feature_str = f", {self.user_features}" if self.user_features else ""
+        prompt = f"{gender_label}{feature_str}, <lora:{self.lora_name}:1>"
         
         from backend.utils.content_safety import ContentSafetyFilter
         safe_negative = ContentSafetyFilter.get_child_safe_negative_prompt()
@@ -903,9 +957,10 @@ Character count:"""
         Returns:
             Path to generated image
         """
-        # Prepare prompt matching user's successful UI test
+        # Prepare prompt matching user's successful UI test + extracted features
         gender_label = "woman" if self.detected_gender == "female" else "man"
-        positive_prompt = f"{prompt_text}, {gender_label} wearing glasses, portrait, <lora:{self.lora_name}:1>"
+        feature_str = f", {self.user_features}" if self.user_features else ""
+        positive_prompt = f"{prompt_text}, {gender_label}{feature_str}, <lora:{self.lora_name}:1>"
         
         # The ip-adapter_face_id_plus preprocessor has resolution=None, so it does NOT
         # resize the input before running InsightFace. Resize to 512x512 to match what

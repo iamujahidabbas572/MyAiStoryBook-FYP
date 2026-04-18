@@ -35,19 +35,38 @@ class ChatbotAgent:
         if character_name not in self.characters:
             raise ValueError(f"Character '{character_name}' not found in story. Available: {self.characters}")
 
-    def _ask_ollama(self, prompt: str) -> str:
-        """Send prompt to Ollama and return response"""
-        try:
-            proc = subprocess.run(
-                ["ollama", "run", self.llm_model],
-                input=prompt.encode("utf-8"),
-                capture_output=True,
-                check=False,
-            )
-            return proc.stdout.decode("utf-8").strip()
-        except Exception as e:
-            print(f"[ChatbotAgent] Error calling Ollama: {e}")
-            return "I'm having trouble responding right now. Can you try again?"
+    def _ask_ollama(self, prompt: str, retries: int = 3) -> str:
+        """Call Ollama HTTP API with retry logic for transient memory errors."""
+        import requests
+        import time
+        attempt = 0
+        while attempt < retries:
+            attempt += 1
+            try:
+                response = requests.post(
+                    "http://localhost:11434/api/generate",
+                    json={
+                        "model": self.llm_model,
+                        "prompt": prompt,
+                        "stream": False,
+                    },
+                    timeout=300,  # Wait up to 5 minutes in case Ollama is busy
+                )
+                response.raise_for_status()
+                result = response.json()
+                return result.get("response", "").strip()
+            except requests.exceptions.Timeout:
+                print(f"[ChatbotAgent] ⚠️ Attempt {attempt}/{retries} timed out after 5 minutes.")
+                if attempt >= retries:
+                    return "I'm having trouble responding right now. The system is too busy!"
+            except requests.exceptions.RequestException as e:
+                print(f"[ChatbotAgent] ⚠️ Attempt {attempt}/{retries} failed: {e}")
+                if attempt >= retries:
+                    return "I'm having trouble responding right now. Can you try again?"
+                # Wait for RAM to clear before retrying
+                print("[ChatbotAgent] 🔄 Waiting 5 seconds for system RAM to free up before retrying...")
+                time.sleep(5)
+        return "I'm having trouble responding right now. Can you try again?"
 
     def _build_character_prompt(self, user_message: str) -> str:
         """
