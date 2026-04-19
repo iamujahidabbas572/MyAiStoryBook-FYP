@@ -1,0 +1,51 @@
+{
+  "story_id": 24,
+  "timestamp": "2026-04-17T12:15:45.484837",
+  "mode": "personalized",
+  "num_scenes": 3,
+  "overall_score": 0.77,
+  "metrics": {
+    "image_text_alignment": {
+      "scores": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "average": 1.0
+    },
+    "visual_consistency": {
+      "average": 0.0,
+      "pairwise": []
+    },
+    "character_consistency": {
+      "average": 0.5148845314979553,
+      "face_distances": [
+        0.5064815282821655,
+        0.46374940872192383
+      ]
+    },
+    "text_coherence": {
+      "average": 0.6781552731990814,
+      "consecutive": [
+        0.6453403830528259,
+        0.7109701633453369
+      ]
+    },
+    "readability": {
+      "flesch_kincaid_grade": 5.76,
+      "flesch_reading_ease": 75.23,
+      "avg_sentence_length": 12.0,
+      "syllable_count": 357,
+      "word_count": 253,
+      "suitable_for_target_age": true,
+      "interpretation": "Slightly advanced but acceptable"
+    },
+    "story_structure": {
+      "has_beginning": true,
+      "has_climax": true,
+      "has_ending": true,
+      "follows_structure": true
+    }
+  },
+  "evaluation_time_seconds": 22.75
+}

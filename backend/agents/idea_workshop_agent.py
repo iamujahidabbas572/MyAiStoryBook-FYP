@@ -3,6 +3,8 @@ import json
 import subprocess
 from typing import Dict, List, Tuple, Optional
 
+from backend.utils.text_sanitizer import sanitize_llm_json, strip_ansi
+
 
 class IdeaWorkshopAgent:
     """
@@ -52,7 +54,7 @@ class IdeaWorkshopAgent:
                 capture_output=True,
                 check=False,
             )
-            return proc.stdout.decode("utf-8").strip()
+            return strip_ansi(proc.stdout.decode("utf-8").strip())
         except Exception as e:
             print(f"[IdeaWorkshopAgent] Error calling Ollama: {e}")
             return "I'm having trouble processing right now. Could you try again?"
@@ -553,7 +555,7 @@ Thought:"""
                     if json_end != -1:
                         json_str = input_section[json_start:json_end+1]
                         try:
-                            action_input = json.loads(json_str)
+                            action_input = json.loads(sanitize_llm_json(json_str))
                         except json.JSONDecodeError:
                             print(f"[IdeaWorkshopAgent] JSON parse error: {json_str}")
                             action_input = {}
@@ -763,7 +765,7 @@ Brief summary:"""
             end = response.rfind('}') + 1
             if start != -1 and end != -1:
                 json_str = response[start:end]
-                aligned_requirements = json.loads(json_str)
+                aligned_requirements = json.loads(sanitize_llm_json(json_str))
                 
                 # Update our requirements with the aligned ones
                 changes = []

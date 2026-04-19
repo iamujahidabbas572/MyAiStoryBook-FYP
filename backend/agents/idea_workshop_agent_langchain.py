@@ -3,6 +3,8 @@ import json
 from typing import Dict, List, Tuple, Optional
 from langchain_community.llms import Ollama
 
+from backend.utils.text_sanitizer import sanitize_llm_json, strip_ansi
+
 # Custom simple memory to avoid import errors
 class SimpleMemory:
     def __init__(self):
@@ -475,7 +477,7 @@ Respond with VALID JSON only.
                 json_end = llm_response.rfind('}')
                 if json_start != -1 and json_end != -1:
                     json_str = llm_response[json_start:json_end+1]
-                    action_data = json.loads(json_str)
+                    action_data = json.loads(sanitize_llm_json(json_str))
                 else:
                      # Fallback: if no JSON, treat as direct response but might be broken
                      print("No JSON found, raw response")

@@ -2,6 +2,8 @@ import re
 import json
 import subprocess
 
+from backend.utils.text_sanitizer import sanitize_llm_json, strip_ansi
+
 class PromptAgent:
     def __init__(self, model="mistral-nemo:12b"):
         self.model = model
@@ -18,7 +20,8 @@ class PromptAgent:
             if result.returncode != 0:
                 err = result.stderr.decode("utf-8").strip()
                 raise RuntimeError(f"Ollama failed with error: {err}")
-            return result.stdout.decode("utf-8").strip()
+            output = result.stdout.decode("utf-8").strip()
+            return strip_ansi(output)
         except subprocess.TimeoutExpired:
             print("[PromptAgent] ⚠️ Ollama timed out after 30 seconds. Falling back to normal.")
             return '{"type": "normal", "enhanced": ""}'
@@ -110,7 +113,8 @@ Respond ONLY with valid JSON.
         # 🧠 Step 2 & 3 — Query Ollama and parse JSON safely
         try:
             raw_response = self._ask_ollama(ollama_prompt)
-            result = json.loads(raw_response)
+            sanitized = sanitize_llm_json(raw_response)
+            result = json.loads(sanitized)
             prompt_type = result.get("type", "normal").lower()
             enhanced_prompt = result.get("enhanced", "").strip()
 

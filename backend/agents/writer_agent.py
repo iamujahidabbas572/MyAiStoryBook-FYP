@@ -3,6 +3,7 @@ import subprocess
 from typing import Dict, Any, Tuple, Optional
 
 from backend.models.story_schema import Story
+from backend.utils.text_sanitizer import sanitize_llm_json, strip_ansi
 
 
 class WriterAgent:
@@ -38,7 +39,8 @@ class WriterAgent:
             if proc.returncode != 0:
                 err = proc.stderr.decode("utf-8").strip()
                 raise RuntimeError(f"Ollama failed with error ({proc.returncode}): {err}")
-            return proc.stdout.decode("utf-8").strip()
+            output = proc.stdout.decode("utf-8").strip()
+            return strip_ansi(output)
         except subprocess.TimeoutExpired:
             raise RuntimeError("Ollama process timed out after 120 seconds")
 
@@ -112,7 +114,10 @@ Rules:
                     else:
                         raw = raw.replace("```", "")
 
-                story_dict = json.loads(raw)
+                # Sanitize control characters that Ollama leaves
+                # unescaped inside JSON string values
+                sanitized = sanitize_llm_json(raw)
+                story_dict = json.loads(sanitized)
 
                 # Truncate excessive scenes if needed
                 if self.max_scenes and "scenes" in story_dict:

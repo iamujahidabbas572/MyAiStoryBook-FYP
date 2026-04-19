@@ -1,0 +1,54 @@
+{
+  "title": "The Enchanted Forest",
+  "setting": "A mystical forest filled with talking animals and magical cre\ncreatures.",
+  "characters": [
+    "Oliver the Adventurer",
+    "Luna the Moon Rabbit"
+  ],
+  "scenes": [
+    {
+      "scene_number": 1,
+      "text": "Deep within a mysterious forest, Oliver the Adventurer prepa\nprepared for his journey. He packed his rucksack with essentials like a map\nmap and compass, along with courage in his heart. As he stepped into the wo\nwoods, he felt a strange, magical energy buzzing around him. Soon, he met L\nLuna, a friendly moon rabbit who offered to guide him through the enchanted\nenchanted forest.",
+      "image_description": "Oliver standing at the forest edge, surrounded \nby tall trees and glowing lanterns, with Luna by his side",
+      "image_path": null
+    },
+    {
+      "scene_number": 2,
+      "text": "Together they ventured deeper into the heart of the forest. \nOliver learned about its magical inhabitants - talking animals, whispering \nwinds, and even tiny, glowing fairies! However, as they reached the Crystal\nCrystal Lake, they found it was dried up, causing great distress among the \ncreatures. Determined to help, Oliver decided to find out what caused this \nsudden change.",
+      "image_description": "Oliver and Luna standing by the dry Crystal Lak\nLake, surrounded by sad-looking talking animals",
+      "image_path": null
+    },
+    {
+      "scene_number": 3,
+      "text": "With Luna's help, Oliver climbed the ancient Tree of Whisper\nWhispers. He discovered that a mischievous water sprite had taken all the l\nlake's water to fill its enormous water balloon! Using his courage and kind\nkindness, Oliver convinced the sprite to return the water, promising it cou\ncould have fun water games with the forest creatures instead. Once the lake\nlake refilled, everyone celebrated together under the silver moonlight.",
+      "image_description": "Oliver and Luna celebrating with joyful talking\ntalking animals around a sparkling Crystal Lake at night",
+      "image_path": null
+    }
+  ],
+  "consistency_report": {
+    "per_scene": {
+      "1": {
+        "scene_number": 1,
+        "word_count": 66,
+        "length_score": 1.0,
+        "has_image": true
+      },
+      "2": {
+        "scene_number": 2,
+        "word_count": 58,
+        "length_score": 1.0,
+        "has_image": true
+      },
+      "3": {
+        "scene_number": 3,
+        "word_count": 72,
+        "length_score": 1.0,
+        "has_image": true
+      }
+    },
+    "overall": {
+      "avg_length_score": 1.0,
+      "image_coverage": 1.0
+    }
+  }
+}
