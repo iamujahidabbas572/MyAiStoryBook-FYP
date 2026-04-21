@@ -457,6 +457,22 @@ const StoryDisplay: React.FC<StoryDisplayProps> = ({ story, storyId, onReset }) 
         </div>
 
         <div className="tts-controls main-controls">
+          <div className={`voice-selector ${page === 0 ? 'hidden' : ''}`}>
+            <button
+              className={`voice-btn ${selectedVoice === 'female' ? 'active' : ''}`}
+              onClick={() => setSelectedVoice('female')}
+              title="Female Voice"
+            >
+              👩
+            </button>
+            <button
+              className={`voice-btn ${selectedVoice === 'male' ? 'active' : ''}`}
+              onClick={() => setSelectedVoice('male')}
+              title="Male Voice"
+            >
+              👨
+            </button>
+          </div>
           <button
             className={`tts-button ${isReadingAloud ? 'is-playing' : ''} ${page === 0 ? 'hidden' : ''}`}
             onClick={toggleReadingAloud}
@@ -522,7 +538,7 @@ const StoryDisplay: React.FC<StoryDisplayProps> = ({ story, storyId, onReset }) 
         )}
         {/* PAGE FLIP COVERAGE */}
       </div>
-      
+
       {/* EVALUATION MODAL */}
       {isEvalModalOpen && (
         <div className="eval-modal-overlay" onClick={() => setIsEvalModalOpen(false)}>
@@ -532,7 +548,7 @@ const StoryDisplay: React.FC<StoryDisplayProps> = ({ story, storyId, onReset }) 
               <h2>Story Evaluation</h2>
               <button className="eval-close-btn" onClick={() => setIsEvalModalOpen(false)}>✕</button>
             </div>
-            
+
             <div className="eval-modal-body">
               {isEvalLoading ? (
                 <div className="eval-loading">
@@ -564,26 +580,26 @@ const StoryDisplay: React.FC<StoryDisplayProps> = ({ story, storyId, onReset }) 
                       <p>Combined quality assessment</p>
                     </div>
                   </div>
-                  
+
                   <div className="eval-metrics-grid">
                     <div className="eval-metric">
                       <span className="metric-icon">🎨</span>
                       <div className="metric-details">
                         <h4>Visual Consistency</h4>
                         <div className="metric-bar-bg">
-                          <div className="metric-bar-fill" style={{width: `${evalData.metrics?.visual_consistency?.score || 0}%`}}></div>
+                          <div className="metric-bar-fill" style={{ width: `${evalData.metrics?.visual_consistency?.score || 0}%` }}></div>
                         </div>
                         <span className="metric-label">{evalData.metrics?.visual_consistency?.label || ''}</span>
                       </div>
                       <span className="metric-value">{evalData.metrics?.visual_consistency?.score || 0}%</span>
                     </div>
-                    
+
                     <div className="eval-metric">
                       <span className="metric-icon">📖</span>
                       <div className="metric-details">
                         <h4>Text Coherence</h4>
                         <div className="metric-bar-bg">
-                          <div className="metric-bar-fill" style={{width: `${evalData.metrics?.text_coherence?.score || 0}%`}}></div>
+                          <div className="metric-bar-fill" style={{ width: `${evalData.metrics?.text_coherence?.score || 0}%` }}></div>
                         </div>
                         <span className="metric-label">{evalData.metrics?.text_coherence?.label || ''}</span>
                       </div>
@@ -595,20 +611,20 @@ const StoryDisplay: React.FC<StoryDisplayProps> = ({ story, storyId, onReset }) 
                       <div className="metric-details">
                         <h4>Readability</h4>
                         <div className="metric-bar-bg">
-                          <div className="metric-bar-fill" style={{width: `${evalData.metrics?.readability?.score || 0}%`}}></div>
+                          <div className="metric-bar-fill" style={{ width: `${evalData.metrics?.readability?.score || 0}%` }}></div>
                         </div>
                         <span className="metric-label">{evalData.metrics?.readability?.label || ''}</span>
                       </div>
                       <span className="metric-value">{evalData.metrics?.readability?.score || 0}%</span>
                     </div>
-                    
+
                     {evalData.metrics?.character_consistency && (
                       <div className="eval-metric">
                         <span className="metric-icon">👤</span>
                         <div className="metric-details">
                           <h4>Character Likeness</h4>
                           <div className="metric-bar-bg">
-                            <div className="metric-bar-fill" style={{width: `${evalData.metrics?.character_consistency?.score || 0}%`}}></div>
+                            <div className="metric-bar-fill" style={{ width: `${evalData.metrics?.character_consistency?.score || 0}%` }}></div>
                           </div>
                           <span className="metric-label">{evalData.metrics?.character_consistency?.label || ''}</span>
                         </div>
@@ -616,7 +632,7 @@ const StoryDisplay: React.FC<StoryDisplayProps> = ({ story, storyId, onReset }) 
                       </div>
                     )}
                   </div>
-                  
+
                   {evalData.issues && evalData.issues.length > 0 && (
                     <div className="eval-issues">
                       <h4>Notes & Suggestions</h4>

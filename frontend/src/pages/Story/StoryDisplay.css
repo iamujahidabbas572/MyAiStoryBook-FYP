@@ -773,6 +773,30 @@
   position: relative;
   top: 0;
   right: 0;
+  display: flex;
+  align-items: center;
+}
+
+.tts-controls.main-controls .tts-button {
+  color: var(--color-textPrimary);
+  background: var(--color-surface);
+  border: 2px solid var(--color-border);
+}
+
+.tts-controls.main-controls .voice-selector {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  margin-bottom: 0;
+}
+
+.tts-controls.main-controls .voice-btn.active {
+  background: var(--color-surfaceSecondary);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.voice-selector.hidden {
+  opacity: 0;
+  pointer-events: none;
 }
 
 .tts-controls.on-cover {

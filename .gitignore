@@ -82,6 +82,7 @@ generated/pdfs/*.pdf
 !generated/images/.gitkeep
 !generated/stories/.gitkeep
 !generated/pdfs/.gitkeep
+!generated/exports/.gitkeep
 
 # AI Models & Checkpoints (LARGE FILES)
 *.safetensors
