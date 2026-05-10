@@ -20,6 +20,7 @@ from PIL import Image
 from pathlib import Path
 from typing import Optional, Tuple
 from backend.utils.ollama_manager import OllamaManager
+from backend.utils.bedrock_client import invoke_bedrock
 from backend.model_config import WEBUI_URL, CHARACTER_COUNT_JUDGE_MODEL, IMAGE_PROMPT_CONDENSER_MODEL, LORA_NAME, VISION_AGENT_MODEL
 
 # InsightFace for gender detection
@@ -270,44 +271,49 @@ class PersonalizedImageAgentWebUIAPI:
 
     def _extract_visual_features(self):
         """
-        Use Ollama's vision model to extract hair style, hair color, skin tone, 
-        and glasses from the user's photo. This guarantees these features are 
-        present since FaceID ignores them.
+        Extract hair style, hair color, skin tone, and glasses from the user's photo.
+        Uses Claude Sonnet 4.6's native multimodal vision via Amazon Bedrock.
+        No local GPU or Llava model needed in cloud deployment.
         """
         if self.user_photo is None:
             return
-            
-        print(f"[WebUI API] 👁️ Extracting visual features using {VISION_AGENT_MODEL}...")
+
+        print(f"[WebUI API] 👁️ Extracting visual features via Bedrock vision (Claude 4.6)...")
         try:
-            import requests as req
-            photo_b64 = self._image_to_base64(self.user_photo.resize((512, 512), Image.LANCZOS))
-            
-            vision_prompt = "Describe this person's hair color, hair length/style, skin tone, and if they are wearing glasses. Keep it strictly under 10 words. Example: short curly brown hair, dark skin tone, wearing glasses"
-            
-            response = req.post(
-                "http://localhost:11434/api/generate",
-                json={
-                    "model": VISION_AGENT_MODEL,
-                    "prompt": vision_prompt,
-                    "images": [photo_b64],
-                    "stream": False,
-                },
-                timeout=45
+            from backend.utils.bedrock_client import invoke_bedrock_vision
+            from backend.model_config import VISION_AGENT_MODEL
+
+            # Resize for cost/speed efficiency — 512x512 is plenty for feature extraction
+            resized = self.user_photo.resize((512, 512), Image.LANCZOS)
+            photo_b64 = self._image_to_base64(resized)
+
+            vision_prompt = (
+                "Describe this person's hair color, hair length/style, skin tone, "
+                "and whether they are wearing glasses. "
+                "Keep it under 12 words. "
+                "Example: short curly brown hair, dark skin tone, wearing glasses"
             )
-            
-            if response.status_code == 200:
-                features = response.json().get("response", "").strip()
-                features = features.replace("\n", " ").strip('"\'.')
-                if features:
-                    self.user_features = features
-                    print(f"[WebUI API] ✅ Extracted Features: '{self.user_features}'")
-                else:
-                    print("[WebUI API] ⚠️ Vision model returned empty features")
+
+            features = invoke_bedrock_vision(
+                image_base64=photo_b64,
+                prompt=vision_prompt,
+                system="You are a visual description assistant. Output a concise comma-separated phrase only.",
+                model_id=VISION_AGENT_MODEL,
+                temperature=0.2,
+                max_tokens=60,
+            )
+
+            features = features.replace("\n", " ").strip('\"\'.') if features else ""
+            if features:
+                self.user_features = features
+                print(f"[WebUI API] ✅ Extracted Features: '{self.user_features}'")
             else:
-                print(f"[WebUI API] ⚠️ Vision extraction failed with status {response.status_code}")
-                
+                print("[WebUI API] ⚠️ Bedrock vision returned empty features — skipping")
+
         except Exception as e:
-            print(f"[WebUI API] ⚠️ Failed to extract visual features: {e}. Are you sure {VISION_AGENT_MODEL} is pulled in Ollama?")
+            print(f"[WebUI API] ⚠️ Failed to extract visual features via Bedrock: {e}")
+            self.user_features = ""
+
 
     def _crop_user_face(self):
         """
@@ -554,40 +560,30 @@ class PersonalizedImageAgentWebUIAPI:
         if len(hits) >= 1 and (" and " in desc_lower or " with " in desc_lower):
              return 2
 
-        # 4. LLM Judge Fallback (Safest/Smartest)
-        # If we still think it's 1, let the LLM check the nuances.
-        # CRITICAL: Only call LLM if it's currently running (avoid deadlocks during SD gen)
-        if not OllamaManager.is_ollama_running():
-            print(f"[WebUI API] ⚠️ Ollama is paused — skipping LLM character check, using pattern-match result (1)")
-            return 1
-
-        print(f"[WebUI API] 🧠 Pattern match uncertain — calling LLM to verify character count...")
-        judge_prompt = f"""You are an expert visual analyzer. Count the number of human characters in the following scene.
-- Output ONLY the integer number (e.g. 1, 2, 3) 
-- Do NOT explain
-- If the scene describes a specific main character plus others (friends, crowd, family), the count should be >= 2
+        # 4. LLM Judge Fallback via Bedrock (Safest/Smartest)
+        print(f"[WebUI API] 🧠 Pattern match uncertain — calling Bedrock LLM to verify character count...")
+        judge_prompt = f"""Count the number of human characters in the following scene.
+Output ONLY the integer number (e.g. 1, 2, 3). Do NOT explain.
+If the scene describes a specific main character plus others (friends, crowd, family), the count should be >= 2.
 
 Scene text: "{scene_description}"
 
 Character count:"""
         
         try:
-            proc = subprocess.run(
-                ["ollama", "run", CHARACTER_COUNT_JUDGE_MODEL],
-                input=judge_prompt.encode("utf-8"),
-                capture_output=True,
-                check=False,
-                timeout=10,
+            output = invoke_bedrock(
+                prompt=judge_prompt,
+                system="You are an expert visual analyzer. Output only a single integer.",
+                model_id=CHARACTER_COUNT_JUDGE_MODEL,
+                temperature=0.0,
+                max_tokens=10,
             )
-            if proc.returncode == 0:
-                output = proc.stdout.decode("utf-8").strip()
-                # Extract first digit found
-                import re as regex
-                digit_match = regex.search(r'\d+', output)
-                if digit_match:
-                    count = int(digit_match.group())
-                    print(f"[WebUI API] 🧠 LLM Judge decided: {count} character(s)")
-                    return count
+            import re as regex
+            digit_match = regex.search(r'\d+', output)
+            if digit_match:
+                count = int(digit_match.group())
+                print(f"[WebUI API] 🧠 LLM Judge decided: {count} character(s)")
+                return count
         except Exception as e:
             print(f"[WebUI API] ⚠️ LLM Judge failed: {e} — defaulting to 1")
 

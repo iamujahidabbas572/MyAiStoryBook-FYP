@@ -1,47 +1,24 @@
 import re
 import json
-import subprocess
-import requests
 
 from backend.model_config import PROMPT_AGENT_MODEL
+from backend.utils.bedrock_client import invoke_bedrock
 
 class PromptAgent:
     def __init__(self, model=PROMPT_AGENT_MODEL):
         self.model = model
 
-    def _ask_ollama(self, prompt: str, retries: int = 3) -> str:
-        """Call Ollama HTTP API for clean text output (no terminal artifacts)."""
-        import time
-        attempt = 0
-        while attempt < retries:
-            attempt += 1
-            try:
-                response = requests.post(
-                    "http://localhost:11434/api/generate",
-                    json={
-                        "model": self.model,
-                        "prompt": prompt,
-                        "stream": False,
-                    },
-                    timeout=90,  # Model may be in CPU/GPU split mode (slow hybrid inference)
-                )
-                response.raise_for_status()
-                result = response.json()
-                return result.get("response", "").strip()
-            except requests.exceptions.Timeout:
-                print(f"[PromptAgent] ⚠️ Attempt {attempt}/{retries} timed out after 90 seconds.")
-                if attempt >= retries:
-                    print("[PromptAgent] ❌ All attempts timed out. Falling back to normal.")
-                    return '{"type": "normal", "enhanced": ""}'
-                time.sleep(3)
-            except requests.exceptions.RequestException as e:
-                print(f"[PromptAgent] ⚠️ Attempt {attempt}/{retries} failed: {e}")
-                if attempt >= retries:
-                    print("[PromptAgent] ❌ All attempts failed. Falling back to normal.")
-                    return '{"type": "normal", "enhanced": ""}'
-                # Wait for RAM to clear before retrying (usually happens when WebUI is dumping models)
-                print("[PromptAgent] 🔄 Waiting 5 seconds for system RAM to free up before retrying...")
-                time.sleep(5)
+    def _ask_bedrock(self, prompt: str) -> str:
+        """Call Amazon Bedrock (Claude Sonnet 4.5) for clean text output."""
+        result = invoke_bedrock(
+            prompt=prompt,
+            system="You are a highly intelligent text classifier and enhancer for a children's story generator. Always respond with valid JSON only.",
+            model_id=self.model,
+            temperature=0.3,
+        )
+        if not result:
+            return '{"type": "normal", "enhanced": ""}'
+        return result
 
     def process_prompt(self, user_prompt: str):
         """Analyze and enhance user prompt intelligently."""
@@ -127,9 +104,9 @@ User prompt: "{user_prompt}"
 Respond ONLY with valid JSON.
 """
 
-        # 🧠 Step 2 & 3 — Query Ollama and parse JSON safely
+        # 🧠 Step 2 & 3 — Query Bedrock and parse JSON safely
         try:
-            raw_response = self._ask_ollama(ollama_prompt)
+            raw_response = self._ask_bedrock(ollama_prompt)
             result = json.loads(raw_response, strict=False)
             prompt_type = result.get("type", "normal").lower()
             enhanced_prompt = result.get("enhanced", "").strip()
@@ -141,5 +118,5 @@ Respond ONLY with valid JSON.
             return enhanced_prompt, prompt_type
 
         except Exception as e:
-            print(f"[PromptAgent Error] Ollama failed: {e}")
+            print(f"[PromptAgent Error] Bedrock failed: {e}")
             return user_prompt, "normal"

@@ -5,30 +5,46 @@ CENTRALIZED MODEL CONFIGURATION
 Change any model name here and it will be used by the corresponding agent.
 All agents import from this file instead of hardcoding model names.
 
-To switch models, simply replace the string value for any agent below.
-Example model names: "llama3.1:8b-instruct-q8_0", "mistral-nemo:12b", "gemma2:9b", etc.
+DEPLOYMENT NOTE:
+  - LLM inference is handled by Amazon Bedrock (Claude Sonnet 4.6).
+  - Image generation is handled by Stable Diffusion WebUI running on AWS EC2.
+  - WEBUI_URL is read from the WEBUI_URL environment variable so it can be
+    updated in Render.com when the EC2 instance IP changes.
 """
 
-# ============================================
-# LLM MODELS (Ollama)
-# ============================================
-
-PROMPT_AGENT_MODEL = "mistral-nemo:12b"            # PromptAgent: classifies & enhances user prompts
-WRITER_AGENT_MODEL = "mistral-nemo:12b"            # WriterAgent: generates structured story JSON
-CHATBOT_AGENT_MODEL = "mistral-nemo:12b"           # ChatbotAgent: character impersonation chatbot
-IDEA_WORKSHOP_AGENT_MODEL = "mistral-nemo:12b"     # IdeaWorkshopAgent: story brainstorming assistant
-DIRECTOR_AGENT_MODEL = "mistral-nemo:12b"          # DirectorAgent: orchestrates the pipeline (passes to sub-agents)
-STORY_AGENT_MODEL = "mistral-nemo:12b"             # StoryAgent: facade for DirectorAgent
-IMAGE_PROMPT_CONDENSER_MODEL = "mistral-nemo:12b"  # Condenses long scene descriptions into short SD prompts (main.py + personalized agent)
-CHARACTER_COUNT_JUDGE_MODEL = "mistral-nemo:12b"   # LLM judge for counting characters in scenes (personalized agent)
-VISION_AGENT_MODEL = "llava:7b"                    # Vision model for extracting user's hair/skin/glasses features
-ENABLE_VISION_FEATURES = False                      # Toggle to turn Llava vision processing ON/OFF globally
+import os
 
 # ============================================
-# IMAGE GENERATION
+# LLM MODELS (Amazon Bedrock — Claude Sonnet 4.6)
 # ============================================
 
-WEBUI_URL = "http://127.0.0.1:7861"                        # Stable Diffusion WebUI API URL
+# Bedrock cross-region inference profile for Claude Sonnet 4.6.
+# To verify your exact model ID: AWS Console → Bedrock → Model access → copy Model ID.
+BEDROCK_MODEL_ID = "us.anthropic.claude-sonnet-4-6"
+
+PROMPT_AGENT_MODEL = BEDROCK_MODEL_ID            # PromptAgent: classifies & enhances user prompts
+WRITER_AGENT_MODEL = BEDROCK_MODEL_ID            # WriterAgent: generates structured story JSON
+CHATBOT_AGENT_MODEL = BEDROCK_MODEL_ID           # ChatbotAgent: character impersonation chatbot
+IDEA_WORKSHOP_AGENT_MODEL = BEDROCK_MODEL_ID     # IdeaWorkshopAgent: story brainstorming assistant
+DIRECTOR_AGENT_MODEL = BEDROCK_MODEL_ID          # DirectorAgent: orchestrates the pipeline (passes to sub-agents)
+STORY_AGENT_MODEL = BEDROCK_MODEL_ID             # StoryAgent: facade for DirectorAgent
+IMAGE_PROMPT_CONDENSER_MODEL = BEDROCK_MODEL_ID  # Condenses long scene descriptions into short SD prompts (main.py + personalized agent)
+CHARACTER_COUNT_JUDGE_MODEL = BEDROCK_MODEL_ID   # LLM judge for counting characters in scenes (personalized agent)
+
+# Vision model: Claude Sonnet 4.6 supports multimodal image inputs natively via Bedrock.
+# No local Llava model needed. The same BEDROCK_MODEL_ID handles image + text together.
+VISION_AGENT_MODEL = BEDROCK_MODEL_ID            # Used by personalized_image_agent to extract hair/skin/glasses features
+ENABLE_VISION_FEATURES = True                     # Claude 4.6 handles vision — no local GPU needed
+
+# ============================================
+# IMAGE GENERATION (Stable Diffusion WebUI on AWS EC2)
+# ============================================
+
+# WEBUI_URL: set WEBUI_URL env var on Render to point to your EC2 instance IP.
+# Example: http://54.123.45.67:7860
+WEBUI_URL = os.getenv("WEBUI_URL", "http://127.0.0.1:7861")
+
+SD_WEBUI_CHECKPOINT = "dreamshaper_8.safetensors"          # Checkpoint to use in WebUI
 SD_CHECKPOINT_PATH = "backend/pretrained/dreamshaper_8.safetensors"  # Local SD model path (for diffusers ImageAgent fallback)
 LORA_NAME = "ip-adapter-faceid-plusv2_sd15_lora"            # LoRA for IP-Adapter FaceID face consistency
 IP_ADAPTER_BASE_MODEL = "SG161222/Realistic_Vision_V4.0_noVAE" # Used by ip_adapter_downloader
