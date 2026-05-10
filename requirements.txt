@@ -47,7 +47,8 @@ tokenizers>=0.15.0
 onnxruntime>=1.16.0
 
 # ── Speech (STT / TTS) ─────────────────────────────────────────
-openai-whisper
+setuptools>=68.0.0
+openai-whisper==20231117
 piper-tts==1.4.1
 
 # ── Image Processing ───────────────────────────────────────────
@@ -80,4 +81,3 @@ omegaconf>=2.3.0
 dataclasses-json>=0.6.0
 pathvalidate>=3.0.0
 marshmallow>=3.18.0
-reportlab>=4.0.0
