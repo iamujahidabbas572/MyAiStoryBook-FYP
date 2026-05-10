@@ -22,8 +22,8 @@ interface UseSpeechToTextReturn {
 // Extend Window type for browser Speech API
 declare global {
     interface Window {
-        SpeechRecognition: typeof SpeechRecognition;
-        webkitSpeechRecognition: typeof SpeechRecognition;
+        SpeechRecognition: any;
+        webkitSpeechRecognition: any;
     }
 }
 
@@ -42,7 +42,7 @@ export const useSpeechToText = (options: UseSpeechToTextOptions = {}): UseSpeech
     const [error, setError] = useState<string | null>(null);
     const [isSupported, setIsSupported] = useState(false);
 
-    const recognitionRef = useRef<SpeechRecognition | null>(null);
+    const recognitionRef = useRef<any>(null);
 
     // Check browser support on mount
     useEffect(() => {
