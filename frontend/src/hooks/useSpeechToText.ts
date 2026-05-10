@@ -81,7 +81,7 @@ export const useSpeechToText = (options: UseSpeechToTextOptions = {}): UseSpeech
             recognition.interimResults = true;
             recognition.maxAlternatives = 1;
 
-            recognition.onresult = (event: SpeechRecognitionEvent) => {
+            recognition.onresult = (event: any) => {
                 let interim = '';
                 let final = '';
 
@@ -104,7 +104,7 @@ export const useSpeechToText = (options: UseSpeechToTextOptions = {}): UseSpeech
                 }
             };
 
-            recognition.onerror = (event: SpeechRecognitionErrorEvent) => {
+            recognition.onerror = (event: any) => {
                 console.error('Speech recognition error:', event.error);
                 if (event.error === 'no-speech') {
                     setError('No speech detected. Please try again.');
