@@ -51,11 +51,11 @@ langchain-text-splitters==0.3.0
 boto3==1.38.0
 botocore==1.38.0
 langchain-aws==0.2.0
-langgraph==0.2.0
+langgraph==0.2.16
 langgraph-checkpoint==2.0.0
 langgraph-prebuilt==0.1.0
 langgraph-sdk==0.1.0
-langsmith==0.1.0
+langsmith==0.1.147
 llvmlite==0.43.0
 MarkupSafe==3.0.3
 marshmallow==3.26.1
