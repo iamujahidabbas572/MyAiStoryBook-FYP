@@ -1,6 +1,7 @@
 # backend/agents/story_agent.py
 from typing import Dict, Any, Tuple
 from backend.agents.director_agent import DirectorAgent
+from backend.model_config import STORY_AGENT_MODEL
 
 
 class StoryAgent:
@@ -9,8 +10,8 @@ class StoryAgent:
     It delegates to DirectorAgent (multi-agent pipeline).
     """
 
-    def __init__(self, llm_model: str = "llama3.1:8b-instruct-q4_K_M", writer_max_scenes: int = 3, max_retries: int = 2):
-        self.director = DirectorAgent(llm_model=llm_model, writer_max_scenes=writer_max_scenes)
+    def __init__(self, llm_model: str = STORY_AGENT_MODEL, writer_max_scenes: int = 3, max_retries: int = 2, genre: str = "Fantasy"):
+        self.director = DirectorAgent(llm_model=llm_model, writer_max_scenes=writer_max_scenes, genre=genre)
         self.max_retries = max_retries
 
     def generate_story(self, prompt: str, generate_images: bool = False) -> Tuple[Dict[str, Any], str]:

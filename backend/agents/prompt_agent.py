@@ -1,19 +1,47 @@
 import re
 import json
 import subprocess
+import requests
+
+from backend.model_config import PROMPT_AGENT_MODEL
 
 class PromptAgent:
-    def __init__(self, model="llama3.1:8b-instruct-q4_K_M"):
+    def __init__(self, model=PROMPT_AGENT_MODEL):
         self.model = model
 
-    def _ask_ollama(self, prompt: str) -> str:
-        """Send a message to Ollama model and return its text output."""
-        result = subprocess.run(
-            ["ollama", "run", self.model],
-            input=prompt.encode("utf-8"),
-            capture_output=True,
-        )
-        return result.stdout.decode("utf-8").strip()
+    def _ask_ollama(self, prompt: str, retries: int = 3) -> str:
+        """Call Ollama HTTP API for clean text output (no terminal artifacts)."""
+        import time
+        attempt = 0
+        while attempt < retries:
+            attempt += 1
+            try:
+                response = requests.post(
+                    "http://localhost:11434/api/generate",
+                    json={
+                        "model": self.model,
+                        "prompt": prompt,
+                        "stream": False,
+                    },
+                    timeout=90,  # Model may be in CPU/GPU split mode (slow hybrid inference)
+                )
+                response.raise_for_status()
+                result = response.json()
+                return result.get("response", "").strip()
+            except requests.exceptions.Timeout:
+                print(f"[PromptAgent] ⚠️ Attempt {attempt}/{retries} timed out after 90 seconds.")
+                if attempt >= retries:
+                    print("[PromptAgent] ❌ All attempts timed out. Falling back to normal.")
+                    return '{"type": "normal", "enhanced": ""}'
+                time.sleep(3)
+            except requests.exceptions.RequestException as e:
+                print(f"[PromptAgent] ⚠️ Attempt {attempt}/{retries} failed: {e}")
+                if attempt >= retries:
+                    print("[PromptAgent] ❌ All attempts failed. Falling back to normal.")
+                    return '{"type": "normal", "enhanced": ""}'
+                # Wait for RAM to clear before retrying (usually happens when WebUI is dumping models)
+                print("[PromptAgent] 🔄 Waiting 5 seconds for system RAM to free up before retrying...")
+                time.sleep(5)
 
     def process_prompt(self, user_prompt: str):
         """Analyze and enhance user prompt intelligently."""
@@ -99,12 +127,10 @@ User prompt: "{user_prompt}"
 Respond ONLY with valid JSON.
 """
 
-        # 🧠 Step 2 — Query Ollama Dolphin
-        raw_response = self._ask_ollama(ollama_prompt)
-
-        # 🧠 Step 3 — Parse JSON safely
+        # 🧠 Step 2 & 3 — Query Ollama and parse JSON safely
         try:
-            result = json.loads(raw_response)
+            raw_response = self._ask_ollama(ollama_prompt)
+            result = json.loads(raw_response, strict=False)
             prompt_type = result.get("type", "normal").lower()
             enhanced_prompt = result.get("enhanced", "").strip()
 
@@ -115,5 +141,5 @@ Respond ONLY with valid JSON.
             return enhanced_prompt, prompt_type
 
         except Exception as e:
-            print(f"[PromptAgent Error] Failed to parse Ollama output: {raw_response}")
+            print(f"[PromptAgent Error] Ollama failed: {e}")
             return user_prompt, "normal"

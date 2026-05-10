@@ -28,10 +28,10 @@ const ContactSection: React.FC = () => {
     try {
       // Simulate form submission
       await new Promise(resolve => setTimeout(resolve, 2000));
-      
+
       // Here you would typically send the data to your backend
       console.log('Form submitted:', formData);
-      
+
       setSubmitStatus('success');
       setFormData({ name: '', email: '', message: '' });
     } catch (error) {
@@ -97,8 +97,8 @@ const ContactSection: React.FC = () => {
                 />
               </div>
 
-              <button 
-                type="submit" 
+              <button
+                type="submit"
                 className={`submit-button ${isSubmitting ? 'submitting' : ''}`}
                 disabled={isSubmitting}
               >
@@ -151,7 +151,7 @@ const ContactSection: React.FC = () => {
                   <div className="contact-info-icon">🎓</div>
                   <div className="contact-info-content">
                     <h4>Institution</h4>
-                    <p>University Project</p>
+                    <p>FAST NUCES, Islamabad</p>
                   </div>
                 </div>
 
@@ -171,7 +171,7 @@ const ContactSection: React.FC = () => {
                 <div className="faq-item">
                   <h4 className="faq-question">How does the AI story generation work?</h4>
                   <p className="faq-answer">
-                    Our system uses multiple AI agents working together to create stories, 
+                    Our system uses multiple AI agents working together to create stories,
                     generate illustrations, and ensure quality content.
                   </p>
                 </div>
@@ -179,7 +179,7 @@ const ContactSection: React.FC = () => {
                 <div className="faq-item">
                   <h4 className="faq-question">Is my data private?</h4>
                   <p className="faq-answer">
-                    Yes! All processing happens locally on your device. We don't store 
+                    Yes! All processing happens locally on your device. We don't store
                     or share your personal information or story content.
                   </p>
                 </div>
@@ -187,7 +187,7 @@ const ContactSection: React.FC = () => {
                 <div className="faq-item">
                   <h4 className="faq-question">Can I customize the stories?</h4>
                   <p className="faq-answer">
-                    Absolutely! You can provide detailed prompts to guide the story 
+                    Absolutely! You can provide detailed prompts to guide the story
                     creation process and influence the characters and plot.
                   </p>
                 </div>
