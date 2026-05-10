@@ -39,9 +39,9 @@ torchvision==0.16.0+cpu
 # ── ML / AI Models ─────────────────────────────────────────────
 transformers==4.37.2
 sentence-transformers==2.6.1
-diffusers==0.24.0
+diffusers==0.27.2
 accelerate>=0.25.0
-huggingface-hub>=0.20.0
+huggingface-hub>=0.20.0,<1.0.0
 safetensors>=0.4.0
 tokenizers>=0.15.0
 onnxruntime>=1.16.0
