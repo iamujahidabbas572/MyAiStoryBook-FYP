@@ -4,9 +4,9 @@ import { useState, useEffect } from 'react';
 import { Navigation, Footer } from '@/layout';
 import StoryHistorySidebar from '@/layout/StoryHistorySidebar';
 import WorkshopLibrarySidebar from '@/layout/WorkshopLibrarySidebar';
-import { LandingPage, ModeSelection, IdeaWorkshop, WorkshopPage } from '@/pages/Home';
-import { StoryInput, StoryDisplay } from '@/pages/Story';
-import { Login, Register } from '@/pages/Auth';
+import { LandingPage, ModeSelection, IdeaWorkshop, WorkshopPage } from '@/views/Home';
+import { StoryInput, StoryDisplay } from '@/views/Story';
+import { Login, Register } from '@/views/Auth';
 import { LoadingExperience } from '@/shared/components';
 import { API_BASE_URL } from '@/utils/constants';
 
