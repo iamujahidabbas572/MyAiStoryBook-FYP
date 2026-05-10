@@ -47,8 +47,7 @@ tokenizers>=0.15.0
 onnxruntime>=1.16.0
 
 # ── Speech (STT / TTS) ─────────────────────────────────────────
-setuptools>=68.0.0
-openai-whisper==20231117
+# openai-whisper: excluded from cloud (requires 500MB+ RAM — use locally only)
 piper-tts==1.4.1
 
 # ── Image Processing ───────────────────────────────────────────
