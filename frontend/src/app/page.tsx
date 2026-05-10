@@ -8,6 +8,7 @@ import { LandingPage, ModeSelection, IdeaWorkshop, WorkshopPage } from '@/pages/
 import { StoryInput, StoryDisplay } from '@/pages/Story';
 import { Login, Register } from '@/pages/Auth';
 import { LoadingExperience } from '@/shared/components';
+import { API_BASE_URL } from '@/utils/constants';
 
 // Story type definition
 interface Story {
@@ -111,7 +112,8 @@ export default function Home() {
     setLoading(true);
     try {
       const token = localStorage.getItem('auth_token');
-      const response = await fetch(`http://localhost:8000/api/stories/${id}`, {
+      const response = await fetch(`${API_BASE_URL}/api/stories/${id}`, {
+
         headers: {
           'Authorization': `Bearer ${token}`
         }

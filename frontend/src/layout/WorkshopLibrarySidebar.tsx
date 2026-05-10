@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { API_BASE_URL } from '../utils/constants';
 import './WorkshopLibrarySidebar.css';
 
 interface WorkshopStoryMeta {
@@ -29,7 +30,8 @@ const WorkshopLibrarySidebar: React.FC<WorkshopLibrarySidebarProps> = ({ isOpen,
             const token = localStorage.getItem('auth_token');
             if (!token) { setLoading(false); return; }
 
-            const res = await fetch('http://localhost:8000/api/workshop/saved', {
+            const res = await fetch(`${API_BASE_URL}/api/workshop/saved`, {
+
                 headers: { 'Authorization': `Bearer ${token}` }
             });
             if (res.ok) {

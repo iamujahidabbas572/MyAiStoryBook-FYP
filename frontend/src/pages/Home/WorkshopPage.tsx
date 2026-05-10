@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useSpeechToText } from '@/hooks/useSpeechToText';
 import { VoiceInputButton } from '@/shared/components/VoiceInputButton';
+import { API_BASE_URL } from '@/utils/constants';
 import './WorkshopPage.css';
 
 interface Message {
@@ -66,7 +67,8 @@ export const WorkshopPage: React.FC<WorkshopPageProps> = ({ mode, onBack, onStor
         setGeneratedStoryId(null);
         setSessionId(null);
         try {
-            const response = await fetch('http://127.0.0.1:8000/api/workshop/start', {
+            const response = await fetch(`${API_BASE_URL}/api/workshop/start`, {
+
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ mode })
@@ -140,7 +142,8 @@ export const WorkshopPage: React.FC<WorkshopPageProps> = ({ mode, onBack, onStor
         }
 
         try {
-            const response = await fetch('http://127.0.0.1:8000/api/workshop/chat', {
+            const response = await fetch(`${API_BASE_URL}/api/workshop/chat`, {
+
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ session_id: sessionId, user_message: message })
@@ -168,7 +171,8 @@ export const WorkshopPage: React.FC<WorkshopPageProps> = ({ mode, onBack, onStor
         }
         setIsLoading(true);
         try {
-            const response = await fetch('http://127.0.0.1:8000/api/workshop/generate', {
+            const response = await fetch(`${API_BASE_URL}/api/workshop/generate`, {
+
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ session_id: sessionId })
@@ -194,7 +198,8 @@ export const WorkshopPage: React.FC<WorkshopPageProps> = ({ mode, onBack, onStor
         setIsSaving(true);
         try {
             const token = localStorage.getItem('auth_token');
-            const res = await fetch('http://localhost:8000/api/workshop/save', {
+            const res = await fetch(`${API_BASE_URL}/api/workshop/save`, {
+
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
