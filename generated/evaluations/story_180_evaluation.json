@@ -1,0 +1,34 @@
+{
+  "story_id": 180,
+  "timestamp": "2026-05-14T15:23:30.769681",
+  "mode": "personalized",
+  "num_scenes": 3,
+  "overall_score": 79,
+  "metrics": {
+    "image_text_alignment": {
+      "score": 74,
+      "label": "Good"
+    },
+    "visual_consistency": {
+      "score": 70,
+      "label": "Good"
+    },
+    "text_coherence": {
+      "score": 88,
+      "label": "Great"
+    },
+    "readability": {
+      "score": 68,
+      "label": "Fair"
+    },
+    "story_structure": {
+      "score": 100,
+      "label": "Excellent"
+    },
+    "character_consistency": {
+      "score": 69,
+      "label": "Fair"
+    }
+  },
+  "evaluation_time_seconds": 15.39
+}
