@@ -7,14 +7,16 @@ Built with **FastAPI backend** + **Next.js frontend** + **Stable Diffusion WebUI
 
 ## ✨ Key Features
 
-- 🎨 **Personalized Stories** - Upload your photo and become the story's main character
-- 🤖 **AI Story Generation** - Powered by Ollama (Llama 3.1)
-- 🖼️ **Professional Image Generation** - Uses Stable Diffusion WebUI with IP-Adapter FaceID Plus v2
-- 🛡️ **Child-Safe Content** - Automatic content filtering for age-appropriate stories and images
-- 📱 **Modern UI** - Responsive Next.js frontend with dark mode
-- 🔐 **User Authentication** - Secure login and story management
-- 💬 **Interactive Chatbot** - Chat with story characters
-- 🎭 **Idea Workshop** - Brainstorm story ideas with AI assistance
+- 🎨 **Personalized Stories** - Upload your photo and become the story's main character with IP-Adapter FaceID
+- 🤖 **AI Story Generation** - Multi-agent pipeline powered by Ollama (Llama 3.1)
+- 🖼️ **Professional Image Generation** - Uses Stable Diffusion WebUI (txt2img + img2img)
+- 🎙️ **Voice Input (STT)** - Offline speech-to-text using OpenAI Whisper
+- 🔊 **Story Narration (TTS)** - High-quality offline text-to-speech using Piper ONNX models
+- 📄 **Styled PDF Export** - Generates beautiful, print-ready open-book PDFs with ReportLab
+- 📊 **Evaluation Framework** - Automated scoring using CLIP, Sentence Transformers, and InsightFace
+- 🛡️ **Child-Safe Content** - Automatic content filtering for age-appropriate stories
+- 💬 **Interactive Chatbot** - Context-aware chatting with story characters
+- 🎭 **Idea Workshop** - Multi-turn brainstorming with AI
 
 ---
 
@@ -24,30 +26,28 @@ Built with **FastAPI backend** + **Next.js frontend** + **Stable Diffusion WebUI
 MyAIStorybook/
 ├── backend/                    # FastAPI backend
 │   ├── main.py                # API entrypoint
-│   ├── agents/                # AI agents
-│   │   ├── writer_agent.py   # Story generation
-│   │   ├── image_agent.py    # Standard image generation
-│   │   ├── personalized_image_agent_webui_api.py  # Personalized images
-│   │   ├── chatbot_agent.py  # Character chatbot
-│   │   └── idea_workshop_agent.py  # Story ideation
-│   ├── utils/                 # Utilities
-│   │   ├── content_safety.py # Child-safe content filtering
-│   │   └── ollama_manager.py # GPU memory management
+│   ├── agents/                # AI agents (Writer, Director, Reviewer, Editor, etc.)
+│   ├── utils/                 # Utilities (TTS, STT, Content Safety, Ollama Manager)
+│   ├── evaluation/            # Evaluation metrics (CLIP, Sentence Transformers)
 │   ├── auth/                  # Authentication system
 │   └── requirements.txt       # Python dependencies
 │
 ├── frontend/                   # Next.js frontend
 │   ├── src/
 │   │   ├── app/              # Next.js 14 app directory
-│   │   ├── components/       # React components
+│   │   ├── components/       # React components (Open-book UI, Audio Player)
 │   │   └── contexts/         # React contexts
 │   └── package.json          # Node dependencies
 │
 ├── generated/                  # Generated content
 │   ├── images/               # Story illustrations
+│   ├── audio/                # TTS generated WAV files
 │   ├── stories/              # Story JSON files
-│   └── pdfs/                 # Exported PDFs
+│   ├── evaluations/          # Evaluation JSON results
+│   └── exports/              # Exported styled PDFs
 │
+├── fyp2 final diagrams/        # Architecture & Sequence Diagrams (Mermaid/PlantUML)
+├── document/                   # Final Report LaTeX Source
 ├── start_all.bat              # Start all services
 └── README.md                  # This file
 ```
@@ -200,10 +200,24 @@ set COMMANDLINE_ARGS=--api --nowebui --skip-torch-cuda-test
 - Resumes Ollama after images are generated
 - 5-10x faster image generation
 
-### 4. Story Pipeline
+### 4. Voice Integration (STT & TTS)
+- **Speech-to-Text**: Built-in Whisper model for offline voice prompt transcription. Uses a pure Python WAV reader (no ffmpeg dependency required).
+- **Text-to-Speech**: Piper TTS generates high-quality audio narrations (male/female voices) using lightweight ONNX models. Audio is cached locally for fast replay.
+
+### 5. Styled PDF Export
+- Exports the final story into a beautiful, print-ready PDF using ReportLab.
+- Features an open-book layout, leather cover design, Georgia typography, and drop shadows for illustrations.
+
+### 6. Automated Evaluation Framework
+- **Visual Consistency**: CLIP model scores how well generated images match the text.
+- **Text Coherence**: Sentence Transformers evaluate logical flow.
+- **Character Consistency**: InsightFace verifies facial likeness in Personalized Mode.
+- **Readability**: Flesch-Kincaid scoring ensures age-appropriate text.
+
+### 7. Multi-Agent Story Pipeline
 ```
-User Input → Prompt Agent → Writer Agent → Reviewer Agent → 
-Editor Agent → Image Generation → PDF Export
+User Input → Prompt Agent → Director Agent → Writer Agent → Reviewer Agent → 
+Editor Agent (PDF) → Image Generation → Audio Generation (TTS) → Evaluation
 ```
 
 
