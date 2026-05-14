@@ -1,0 +1,54 @@
+{
+  "title": "The Mystery Map",
+  "setting": "A quiet town, a magical forest, and an ancient ruin",
+  "characters": [
+    "Timmy",
+    "Whiskers"
+  ],
+  "scenes": [
+    {
+      "scene_number": 1,
+      "text": "In the small attic of his cozy house, Timmy discovered a rolled-up parchment hidden behind some old books. As he unrolled it, his eyes widened with excitement. It was a map filled with strange symbols and a path leading to a mysterious 'X'. Timmy couldn't contain his curiosity. He decided to follow the map, hoping it would lead him to an adventure of a lifetime. Along the way, he picked up Whiskers, his loyal cat companion who was always ready for fun.",
+      "image_description": "Timmy holding an old map, Whiskers curiously peeking over",
+      "image_path": null
+    },
+    {
+      "scene_number": 2,
+      "text": "After hours of walking through the dense forest, they finally reached a fork in the path. The left side was dark and foreboding, while the right seemed brighter but guarded by an enormous oak tree. Timmy remembered the map's warning about 'the shadows' at the left fork. With Whiskers' encouragement, he chose the safer route on the right. As they passed through the ancient tree's branches, a magical glow surrounded them. Suddenly, they saw a hidden entrance to a secret ruin!",
+      "image_description": "Timmy and Whiskers passing through an enchanted tree, glowing with blue light",
+      "image_path": null
+    },
+    {
+      "scene_number": 3,
+      "text": "Inside the ruin, Timmy found what he had been searching for - a treasure chest filled with shiny stones and ancient coins. But as he reached out to touch them, a mischievous sprite popped up, laughing. 'You can't take the treasure without solving my riddle!' it challenged. After thinking hard, Timmy remembered Whiskers' favorite game of hide-and-seek. He whispered his answer to Whiskers, who meowed happily. When they told the sprite their solution - 'Seek and you shall find' - the sprite grinned and let them keep the treasure!",
+      "image_description": "Timmy, Whiskers, and a playful sprite around an open treasure chest",
+      "image_path": null
+    }
+  ],
+  "consistency_report": {
+    "per_scene": {
+      "1": {
+        "scene_number": 1,
+        "word_count": 84,
+        "length_score": 1.0,
+        "has_image": true
+      },
+      "2": {
+        "scene_number": 2,
+        "word_count": 83,
+        "length_score": 1.0,
+        "has_image": true
+      },
+      "3": {
+        "scene_number": 3,
+        "word_count": 89,
+        "length_score": 1.0,
+        "has_image": true
+      }
+    },
+    "overall": {
+      "avg_length_score": 1.0,
+      "image_coverage": 1.0
+    }
+  }
+}

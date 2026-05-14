@@ -1,0 +1,54 @@
+{
+  "title": "The Boy Who Followed the Whispering Wind",
+  "setting": "A quiet suburban town with hidden secrets",
+  "characters": [
+    "Oliver",
+    "Whisper"
+  ],
+  "scenes": [
+    {
+      "scene_number": 1,
+      "text": "In the heart of a peaceful town, there lived a curious boy named Oliver. Every day after school, he would climb his old oak tree to watch the wind rustle the leaves. One day, as the sun began to set, painting the sky with hues of orange and pink, Oliver heard something unusual. The wind seemed to be whispering secrets, inviting him to follow its path. 'Where are you leading me?' asked Oliver, feeling a shiver of excitement.",
+      "image_description": "Oliver leaning out from his oak tree, listening intently as the sun sets behind him",
+      "image_path": null
+    },
+    {
+      "scene_number": 2,
+      "text": "The next day, with a backpack filled with courage and curiosity, Oliver followed the wind's whispers. It led him to a hidden path in the woods, where he met Whisper, an ethereal creature made of shimmering leaves and twigs. 'I've been waiting for you, Oliver,' said Whisper. 'The wind told me you're ready for your adventure.' They traveled together through magical landscapes - dancing with the flowers, playing tag with the squirrels, and even having a picnic on a cloud! But as darkness fell, they found themselves lost.",
+      "image_description": "Oliver and Whisper playing tag with woodland creatures in their enchanted forest",
+      "image_path": null
+    },
+    {
+      "scene_number": 3,
+      "text": "As Oliver and Whisper huddled together for warmth, the wind whispered again. This time, it led them to a glowing tree filled with lanterns shaped like stars. The lanterns lit up as they approached, revealing a path leading back home. 'Your adventure has come full circle,' whispered Whisper. 'It's time to return.' Back in his oak tree, Oliver looked out at his familiar town with new eyes. He knew he would never forget his magical journey or his friend Whisper.",
+      "image_description": "Oliver and Whisper standing beneath a glowing tree filled with lanterns, their faces illuminated by the soft light",
+      "image_path": null
+    }
+  ],
+  "consistency_report": {
+    "per_scene": {
+      "1": {
+        "scene_number": 1,
+        "word_count": 78,
+        "length_score": 1.0,
+        "has_image": true
+      },
+      "2": {
+        "scene_number": 2,
+        "word_count": 90,
+        "length_score": 1.0,
+        "has_image": true
+      },
+      "3": {
+        "scene_number": 3,
+        "word_count": 81,
+        "length_score": 1.0,
+        "has_image": true
+      }
+    },
+    "overall": {
+      "avg_length_score": 1.0,
+      "image_coverage": 1.0
+    }
+  }
+}

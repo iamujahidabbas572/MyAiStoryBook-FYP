@@ -22,7 +22,7 @@ STORY_AGENT_MODEL = "mistral-nemo:12b"             # StoryAgent: facade for Dire
 IMAGE_PROMPT_CONDENSER_MODEL = "mistral-nemo:12b"  # Condenses long scene descriptions into short SD prompts (main.py + personalized agent)
 CHARACTER_COUNT_JUDGE_MODEL = "mistral-nemo:12b"   # LLM judge for counting characters in scenes (personalized agent)
 VISION_AGENT_MODEL = "llava:7b"                    # Vision model for extracting user's hair/skin/glasses features
-ENABLE_VISION_FEATURES = False                      # Toggle to turn Llava vision processing ON/OFF globally
+ENABLE_VISION_FEATURES = True                      # Toggle to turn Llava vision processing ON/OFF globally
 
 # ============================================
 # IMAGE GENERATION
