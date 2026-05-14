@@ -4,11 +4,10 @@ import { useState, useEffect } from 'react';
 import { Navigation, Footer } from '@/layout';
 import StoryHistorySidebar from '@/layout/StoryHistorySidebar';
 import WorkshopLibrarySidebar from '@/layout/WorkshopLibrarySidebar';
-import { LandingPage, ModeSelection, IdeaWorkshop, WorkshopPage } from '@/views/Home';
-import { StoryInput, StoryDisplay } from '@/views/Story';
-import { Login, Register } from '@/views/Auth';
+import { LandingPage, ModeSelection, IdeaWorkshop, WorkshopPage } from '@/pages/Home';
+import { StoryInput, StoryDisplay } from '@/pages/Story';
+import { Login, Register } from '@/pages/Auth';
 import { LoadingExperience } from '@/shared/components';
-import { API_BASE_URL } from '@/utils/constants';
 
 // Story type definition
 interface Story {
@@ -112,8 +111,7 @@ export default function Home() {
     setLoading(true);
     try {
       const token = localStorage.getItem('auth_token');
-      const response = await fetch(`${API_BASE_URL}/api/stories/${id}`, {
-
+      const response = await fetch(`http://localhost:8000/api/stories/${id}`, {
         headers: {
           'Authorization': `Bearer ${token}`
         }

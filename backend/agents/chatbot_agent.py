@@ -1,8 +1,9 @@
 # backend/agents/chatbot_agent.py
+import json
+import subprocess
 from typing import Dict, List, Tuple
 
 from backend.model_config import CHATBOT_AGENT_MODEL
-from backend.utils.bedrock_client import invoke_bedrock
 
 
 class ChatbotAgent:
@@ -34,16 +35,38 @@ class ChatbotAgent:
         if character_name not in self.characters:
             raise ValueError(f"Character '{character_name}' not found in story. Available: {self.characters}")
 
-    def _ask_bedrock(self, prompt: str) -> str:
-        """Call Amazon Bedrock (Claude Sonnet 4.5) for character impersonation responses."""
-        result = invoke_bedrock(
-            prompt=prompt,
-            system=f"You are {self.character_name}, a character from a children's story. Stay in character at all times. Keep responses to 2-4 sentences. Never mention being an AI.",
-            model_id=self.llm_model,
-            temperature=0.8,
-            max_tokens=512,
-        )
-        return result if result else "I'm having trouble responding right now. Can you try again?"
+    def _ask_ollama(self, prompt: str, retries: int = 3) -> str:
+        """Call Ollama HTTP API with retry logic for transient memory errors."""
+        import requests
+        import time
+        attempt = 0
+        while attempt < retries:
+            attempt += 1
+            try:
+                response = requests.post(
+                    "http://localhost:11434/api/generate",
+                    json={
+                        "model": self.llm_model,
+                        "prompt": prompt,
+                        "stream": False,
+                    },
+                    timeout=300,  # Wait up to 5 minutes in case Ollama is busy
+                )
+                response.raise_for_status()
+                result = response.json()
+                return result.get("response", "").strip()
+            except requests.exceptions.Timeout:
+                print(f"[ChatbotAgent] ⚠️ Attempt {attempt}/{retries} timed out after 5 minutes.")
+                if attempt >= retries:
+                    return "I'm having trouble responding right now. The system is too busy!"
+            except requests.exceptions.RequestException as e:
+                print(f"[ChatbotAgent] ⚠️ Attempt {attempt}/{retries} failed: {e}")
+                if attempt >= retries:
+                    return "I'm having trouble responding right now. Can you try again?"
+                # Wait for RAM to clear before retrying
+                print("[ChatbotAgent] 🔄 Waiting 5 seconds for system RAM to free up before retrying...")
+                time.sleep(5)
+        return "I'm having trouble responding right now. Can you try again?"
 
     def _build_character_prompt(self, user_message: str) -> str:
         """
@@ -115,7 +138,7 @@ Thought:"""
         prompt = self._build_character_prompt(user_message)
         
         # Get response from Ollama
-        ollama_output = self._ask_bedrock(prompt)
+        ollama_output = self._ask_ollama(prompt)
         
         # Parse ReAct output to extract final response
         response = self._parse_chatbot_react(ollama_output)

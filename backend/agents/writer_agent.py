@@ -1,9 +1,10 @@
 import json
+import requests
+import subprocess
 from typing import Dict, Any, Tuple, Optional
 
 from backend.models.story_schema import Story
 from backend.model_config import WRITER_AGENT_MODEL
-from backend.utils.bedrock_client import invoke_bedrock
 
 
 class WriterAgent:
@@ -26,18 +27,25 @@ class WriterAgent:
         self.max_scenes = max_scenes
         self.genre = genre
 
-    def _ask_bedrock(self, prompt: str) -> str:
-        """Call Amazon Bedrock (Claude Sonnet 4.5) for clean text output."""
-        result = invoke_bedrock(
-            prompt=prompt,
-            system="You are a professional children's story writer. Always respond with valid JSON only. No markdown, no commentary.",
-            model_id=self.llm_model,
-            temperature=0.7,
-            max_tokens=8192,
-        )
-        if not result:
-            raise RuntimeError("Bedrock returned an empty response")
-        return result
+    def _ask_ollama(self, prompt: str) -> str:
+        """Call Ollama HTTP API for clean text output (no terminal artifacts)."""
+        try:
+            response = requests.post(
+                "http://localhost:11434/api/generate",
+                json={
+                    "model": self.llm_model,
+                    "prompt": prompt,
+                    "stream": False,
+                },
+                timeout=300,  # Model may be in CPU/GPU split mode (slow hybrid inference)
+            )
+            response.raise_for_status()
+            result = response.json()
+            return result.get("response", "").strip()
+        except requests.exceptions.Timeout:
+            raise RuntimeError("Ollama API timed out after 300 seconds")
+        except requests.exceptions.RequestException as e:
+            raise RuntimeError(f"Ollama API request failed: {e}")
 
 
     def _build_system_prompt(self, max_scenes: int, genre: str) -> str:
@@ -100,7 +108,7 @@ Rules:
                 full_prompt = (
                     f"{system_prompt}\nUser prompt: {enhanced_prompt}\n\nRespond with JSON only."
                 )
-                raw = self._ask_bedrock(full_prompt)
+                raw = self._ask_ollama(full_prompt)
                 last_raw = raw
 
                 # Remove accidental markdown fences (handles ```json, ```JSON, preamble text, etc.)

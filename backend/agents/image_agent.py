@@ -1,5 +1,7 @@
 # backend/agents/image_agent.py
 import os
+import torch
+from diffusers import StableDiffusionPipeline, AutoPipelineForImage2Image, DPMSolverMultistepScheduler
 from PIL import Image
 from backend.model_config import SD_CHECKPOINT_PATH
 
@@ -7,24 +9,11 @@ class ImageAgent:
     """
     Image Agent: Generates illustrations using a local Stable Diffusion model,
     including a high-resolution fix.
-    NOTE: This agent is only used in LOCAL mode. On cloud, image generation is
-    handled by the Stable Diffusion WebUI running on AWS EC2.
     """
     def __init__(
         self,
         model_path: str = None
     ):
-        # Lazy import — diffusers is only needed locally (not on Render cloud)
-        try:
-            import torch
-            from diffusers import StableDiffusionPipeline, AutoPipelineForImage2Image, DPMSolverMultistepScheduler
-        except ImportError as e:
-            raise ImportError(
-                f"ImageAgent requires diffusers and torch. "
-                f"These are not available in the cloud environment. "
-                f"Use PersonalizedImageAgentWebUIAPI instead. Error: {e}"
-            )
-
         # Get model path from environment variable or use default
         if model_path is None:
             model_path = os.getenv(

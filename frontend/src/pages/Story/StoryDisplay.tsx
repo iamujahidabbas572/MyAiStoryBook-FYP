@@ -3,7 +3,6 @@
 import React, { useState, useRef, useEffect, useCallback } from "react";
 import { Chatbot } from './Chatbot';
 import { useAuth } from "../../contexts/AuthContext";
-import { API_BASE_URL } from "../../utils/constants";
 import "./StoryDisplay.css";
 
 interface Story {
@@ -158,8 +157,7 @@ const StoryDisplay: React.FC<StoryDisplayProps> = ({ story, storyId, onReset }) 
         headers['Authorization'] = `Bearer ${token}`;
       }
 
-      const response = await fetch(`${API_BASE_URL}/api/stories/${storyId}/download`, {
-
+      const response = await fetch(`http://localhost:8000/api/stories/${storyId}/download`, {
         headers
       });
       if (response.ok) {
@@ -198,8 +196,7 @@ const StoryDisplay: React.FC<StoryDisplayProps> = ({ story, storyId, onReset }) 
         headers['Authorization'] = `Bearer ${token}`;
       }
 
-      const response = await fetch(`${API_BASE_URL}/api/stories/${storyId}/download-audio?voice=${selectedVoice}`, {
-
+      const response = await fetch(`http://localhost:8000/api/stories/${storyId}/download-audio?voice=${selectedVoice}`, {
         headers
       });
       if (response.ok) {
@@ -236,8 +233,7 @@ const StoryDisplay: React.FC<StoryDisplayProps> = ({ story, storyId, onReset }) 
       if (token) {
         headers['Authorization'] = `Bearer ${token}`;
       }
-      const response = await fetch(`${API_BASE_URL}/api/stories/${storyId}/evaluation`, {
-
+      const response = await fetch(`http://localhost:8000/api/stories/${storyId}/evaluation`, {
         headers
       });
       if (!response.ok) {
@@ -258,12 +254,10 @@ const StoryDisplay: React.FC<StoryDisplayProps> = ({ story, storyId, onReset }) 
 
     setIsAudioLoading(true);
     try {
-      const response = await fetch(`${API_BASE_URL}/api/tts/${storyId}/${sceneNum}?voice=${selectedVoice}`);
-
+      const response = await fetch(`http://localhost:8000/api/tts/${storyId}/${sceneNum}?voice=${selectedVoice}`);
       if (response.ok) {
         const data = await response.json();
-        const fullAudioUrl = `${API_BASE_URL}${data.audio_url}`;
-
+        const fullAudioUrl = `http://localhost:8000${data.audio_url}`;
         setCurrentAudioUrl(fullAudioUrl);
 
         if (audioRef.current) {
@@ -343,8 +337,7 @@ const StoryDisplay: React.FC<StoryDisplayProps> = ({ story, storyId, onReset }) 
       return (
         <div className="page image-page">
           {p > 0 && scene.image_url ? (
-            <img src={`${API_BASE_URL}${scene.image_url}`} alt={`Illustration ${p}`} className="storybook-image" />
-
+            <img src={`http://localhost:8000${scene.image_url}`} alt={`Illustration ${p}`} className="storybook-image" />
           ) : p === 0 ? (
             <div className="cover-page">
               <h2 className="cover-title">{story.title}</h2>

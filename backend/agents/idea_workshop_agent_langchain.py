@@ -1,9 +1,9 @@
 # backend/agents/idea_workshop_agent_langchain.py
 import json
 from typing import Dict, List, Tuple, Optional
-from langchain_aws import ChatBedrock
+from langchain_community.llms import Ollama
 
-from backend.model_config import IDEA_WORKSHOP_AGENT_MODEL, BEDROCK_MODEL_ID
+from backend.model_config import IDEA_WORKSHOP_AGENT_MODEL
 
 # Custom simple memory to avoid import errors
 class SimpleMemory:
@@ -59,12 +59,8 @@ class IdeaWorkshopAgentLangChain:
             'moral': "Is there a moral or lesson you'd like the story to convey?"
         }
         
-        # Initialize LangChain LLM (Amazon Bedrock — Claude Sonnet 4.5)
-        self.llm = ChatBedrock(
-            model_id=BEDROCK_MODEL_ID,
-            region_name="us-east-1",
-            model_kwargs={"temperature": 0.7, "max_tokens": 2048},
-        )
+        # Initialize LangChain LLM
+        self.llm = Ollama(model=llm_model)
         
         # Initialize custom memory
         self.memory = SimpleMemory()

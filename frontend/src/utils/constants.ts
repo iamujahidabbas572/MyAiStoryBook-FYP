@@ -1,12 +1,4 @@
 // Application constants
-
-// ── API Base URL ─────────────────────────────────────────────────────────────
-// In production (Vercel), set NEXT_PUBLIC_API_URL to your Render backend URL.
-// Example: https://myaistorybook-backend.onrender.com
-// In local development, it defaults to http://localhost:8000
-export const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
-
 export const LOADING_MESSAGES: string[] = [
   "Awakening the Storyteller...",
   "Gathering stardust and moonbeams...",
@@ -16,12 +8,12 @@ export const LOADING_MESSAGES: string[] = [
 ];
 
 export const API_ENDPOINTS = {
-  GENERATE: `${API_BASE_URL}/api/generate`,
-  DEVICE: `${API_BASE_URL}/device`,
-  GENERATED: `${API_BASE_URL}/generated`,
-  AUTH_LOGIN: `${API_BASE_URL}/api/auth/login`,
-  AUTH_REGISTER: `${API_BASE_URL}/api/auth/register`,
-  AUTH_ME: `${API_BASE_URL}/api/auth/me`
+  GENERATE: 'http://localhost:8000/api/generate',
+  DEVICE: 'http://localhost:8000/device',
+  GENERATED: 'http://localhost:8000/generated',
+  AUTH_LOGIN: 'http://localhost:8000/api/auth/login',
+  AUTH_REGISTER: 'http://localhost:8000/api/auth/register',
+  AUTH_ME: 'http://localhost:8000/api/auth/me'
 } as const;
 
 export const APP_CONFIG = {

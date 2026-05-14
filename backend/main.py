@@ -130,8 +130,21 @@ app.add_middleware(
 )
 
 @app.middleware("http")
-async def cloud_passthrough_middleware(request: Request, call_next):
-    """Cloud mode: No local Ollama to manage. LLM calls go directly to Amazon Bedrock."""
+async def ensure_ollama_running_middleware(request: Request, call_next):
+    """Universal logic: Auto-wake Ollama if it is turned off when an LLM endpoint is called."""
+    # Endpoints that require the LLM to be running
+    llm_endpoints = ["/api/generate", "/api/chat", "/api/workshop/", "/api/stories/", "/api/check-face"]
+    
+    path = request.url.path
+    if any(path.startswith(ep) for ep in llm_endpoints):
+        try:
+            from backend.utils.ollama_manager import OllamaManager
+            if not OllamaManager.is_ollama_running():
+                print(f"🔄 Universal Auto-Wake: Turning on Ollama for {path}...")
+                OllamaManager.resume_ollama()
+        except Exception as e:
+            print(f"⚠️ Failed to auto-wake Ollama: {e}")
+            
     response = await call_next(request)
     return response
 
@@ -149,11 +162,21 @@ os.makedirs(AUDIO_DIR, exist_ok=True)
 
 @app.on_event("startup")
 def startup_event():
-    """Cloud deployment startup — Bedrock handles LLM, EC2 handles image generation."""
-    print("🚀 Backend starting up in CLOUD mode (Amazon Bedrock + EC2 WebUI)...")
-    print(f"🌐 LLM: Amazon Bedrock (Claude Sonnet 4.6)")
-    from backend.model_config import WEBUI_URL
-    print(f"🎨 Image Generation: Stable Diffusion WebUI at {WEBUI_URL}")
+    """Run required initialization when backend starts"""
+    print("🚀 Backend starting up...")
+    try:
+        from backend.utils.ollama_manager import OllamaManager
+        
+        # On boot, forcefully clean up any orphaned Ollama processes from previous crashed sessions
+        # and start a fresh server in the background. This prevents 'ollama run' from hanging.
+        if OllamaManager.is_ollama_running():
+            print("🧹 Found lingering Ollama process on startup. Cleaning it up...")
+            OllamaManager.pause_ollama()
+            
+        print("▶️ Ensuring fresh default Ollama server is running...")
+        OllamaManager.resume_ollama()
+    except Exception as e:
+        print(f"⚠️ Failed to sanitize Ollama on startup: {e}")
 
 # Serve generated static files
 app.mount("/generated", StaticFiles(directory=GENERATED_DIR), name="generated")
@@ -392,16 +415,19 @@ Rules:
 Description: {full_description_with_style}
 
 Short visual prompt:"""
-                from backend.utils.bedrock_client import invoke_bedrock
-                condensed = invoke_bedrock(
-                    prompt=condense_request,
-                    system="You are an image prompt optimizer. Output ONLY the condensed visual prompt, nothing else.",
-                    model_id=IMAGE_PROMPT_CONDENSER_MODEL,
-                    temperature=0.3,
-                    max_tokens=100,
+                import requests as ollama_req
+                api_response = ollama_req.post(
+                    "http://localhost:11434/api/generate",
+                    json={
+                        "model": IMAGE_PROMPT_CONDENSER_MODEL,
+                        "prompt": condense_request,
+                        "stream": False,
+                    },
+                    timeout=30,
                 )
-                if condensed:
-                    condensed = condensed.strip('"\' `').replace("```", "").strip()
+                if api_response.status_code == 200:
+                    condensed = api_response.json().get("response", "").strip()
+                    condensed = condensed.strip('"\'`').replace("```", "").strip()
                     condensed = condensed.split('\n')[0].strip()
                     if len(condensed) >= 5:
                         scene["image_description"] = condensed
@@ -447,9 +473,10 @@ Short visual prompt:"""
                     except Exception as e:
                         print(f"⚠️ Pre-analysis failed: {e}")
 
-                # Pause Ollama to free GPU memory for faster image generation
+                # We will pause Ollama later, AFTER vision features run (if applicable)
                 from backend.utils.ollama_manager import OllamaManager
-                ollama_was_running = OllamaManager.pause_ollama()
+                ollama_was_running = False
+                ollama_is_paused = False
 
                 if use_personal_agent:
                     print("🎭 Using PersonalizedImageAgent with user photo...")
@@ -468,6 +495,11 @@ Short visual prompt:"""
                         image_agent.scene_analysis_cache = global_scene_analysis_cache
 
                         print(f"🎭 Main character: '{main_character}', All characters: {story_characters}")
+
+                        # --- Pause Ollama to free GPU memory AFTER vision extraction ---
+                        if not ollama_is_paused:
+                            ollama_was_running = OllamaManager.pause_ollama()
+                            ollama_is_paused = True
 
                         # --- Memory Clearance: Auto-reload VRAM for Image Generation ---
                         print("🧹 Preparing memory for image generation by reloading WebUI models...")
@@ -541,6 +573,11 @@ Short visual prompt:"""
                                 pass
 
                 if not use_personal_agent:
+                    # Pause Ollama to free GPU memory if not already paused
+                    if not ollama_is_paused:
+                        ollama_was_running = OllamaManager.pause_ollama()
+                        ollama_is_paused = True
+
                     # Standard / simple mode generation
                     if PERSONALIZED_AGENT_AVAILABLE:
                         print("🖼 Using WebUI for standard generation (ensuring resource consistency)...")

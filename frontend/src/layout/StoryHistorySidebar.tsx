@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import { API_BASE_URL } from '../utils/constants';
 import './StoryHistorySidebar.css';
 
 interface StoryHistorySidebarProps {
@@ -45,8 +44,7 @@ const StoryHistorySidebar: React.FC<StoryHistorySidebarProps> = ({
                 return;
             }
 
-            const response = await fetch(`${API_BASE_URL}/api/stories`, {
-
+            const response = await fetch('http://localhost:8000/api/stories', {
                 headers: {
                     'Authorization': `Bearer ${token}`
                 }

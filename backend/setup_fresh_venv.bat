@@ -56,9 +56,9 @@ echo       PyTorch installed successfully.
 
 REM Step 6: Install all other requirements
 echo.
-echo [6/6] Installing all other requirements from root requirements.txt...
+echo [6/6] Installing all other requirements...
 echo       This may take several minutes...
-pip install -r ..\requirements.txt
+pip install -r requirements.txt
 if errorlevel 1 (
     echo ERROR: Failed to install requirements.
     pause

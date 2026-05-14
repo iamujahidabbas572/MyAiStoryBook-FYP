@@ -3,7 +3,7 @@
 :: CONFIGURATION SECTION
 :: ========================================
 :: Set this to 'ahmed' or 'wahab'
-set "USER_NAME=ahmed"
+set "USER_NAME=wahab"
 
 if /i "%USER_NAME%"=="ahmed" (
     set "WEBUI_PATH=C:\Users\ahmed\Desktop\Tools\stable-diffusion-webui"
@@ -41,7 +41,7 @@ echo ========================================
 echo All servers started successfully!
 echo ========================================
 echo.
-echo WebUI:     http://127.0.0.1:7860
+echo WebUI:     http://127.0.0.1:7861
 echo Backend:   http://127.0.0.1:8000
 echo Frontend:  http://localhost:3000
 echo.
