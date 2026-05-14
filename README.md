@@ -8,7 +8,7 @@ Built with **FastAPI backend** + **Next.js frontend** + **Stable Diffusion WebUI
 ## ✨ Key Features
 
 - 🎨 **Personalized Stories** - Upload your photo and become the story's main character with IP-Adapter FaceID
-- 🤖 **AI Story Generation** - Multi-agent pipeline powered by Ollama (Llama 3.1)
+- 🤖 **AI Story Generation** - Multi-agent pipeline powered by Ollama (Mistral NeMo 12B)
 - 🖼️ **Professional Image Generation** - Uses Stable Diffusion WebUI (txt2img + img2img)
 - 🎙️ **Voice Input (STT)** - Offline speech-to-text using OpenAI Whisper
 - 🔊 **Story Narration (TTS)** - High-quality offline text-to-speech using Piper ONNX models
@@ -150,12 +150,12 @@ Download from: [IP-Adapter FaceID Plus v2](https://huggingface.co/h94/IP-Adapter
 1. **Install Ollama:** [Download here](https://ollama.com/)
 2. **Pull the model:**
 ```bash
-ollama pull llama3.1:8b-instruct-q8_0
+ollama pull mistral-nemo:12b
 ```
 
 3. **Test it:**
 ```bash
-ollama run llama3.1:8b-instruct-q8_0 "Tell me a short story"
+ollama run mistral-nemo:12b "Tell me a short story"
 ```
 
 ---
@@ -167,7 +167,7 @@ ollama run llama3.1:8b-instruct-q8_0 "Tell me a short story"
 Create `backend/.env`:
 ```env
 DATABASE_URL=postgresql://user:password@localhost/storybook
-OLLAMA_MODEL=llama3.1:8b-instruct-q8_0
+OLLAMA_MODEL=mistral-nemo:12b
 WEBUI_URL=http://127.0.0.1:7860
 ```
 
